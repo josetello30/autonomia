@@ -16,7 +16,8 @@ export default async function IngresarPage({
   const supabase = await createClient()
   if (supabase) {
     const { data } = await supabase.auth.getClaims()
-    if (data?.claims) redirect(next)
+    // Con un aviso (enlace vencido, error de Google) se muestra aunque ya haya sesión.
+    if (data?.claims && !params.aviso) redirect(next)
   }
 
   const fromDownload = next === "/api/descargar"
@@ -32,8 +33,14 @@ export default async function IngresarPage({
       {params.aviso === "enlace" && (
         <div className="mb-6 max-w-md">
           <Notice tone="error">
-            El enlace del correo no es válido o ya se usó. Inicia sesión con tu correo y contraseña.
+            El enlace del correo no es válido o ya se usó. Inicia sesión, o pide otro enlace con
+            «¿Olvidaste tu contraseña?». Ábrelo en este mismo navegador.
           </Notice>
+        </div>
+      )}
+      {params.aviso === "google" && (
+        <div className="mb-6 max-w-md">
+          <Notice tone="error">No se pudo entrar con Google. Inténtalo de nuevo o usa tu correo y contraseña.</Notice>
         </div>
       )}
       {supabase ? <AuthForm next={next} initialMode={params.modo === "registro" ? "registro" : "ingresar"} /> : <NotConfigured />}

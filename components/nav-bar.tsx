@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Menu, X, ScanFace, Hand, Search, HelpCircle, Play, Download, CircleUser } from "lucide-react"
+import { Menu, X, ScanFace, Hand, Search, HelpCircle, Play, KeyRound, CircleUser } from "lucide-react"
 
 const LINKS = [
   { label: "Demo", href: "#simulador", icon: Play },
@@ -48,11 +48,11 @@ export function NavBar() {
             Mi cuenta
           </a>
           <a
-            href="#descarga"
+            href="/cuenta/comprar"
             className="hidden items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-ring sm:flex"
           >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            Descargar
+            <KeyRound className="h-4 w-4" aria-hidden="true" />
+            Adquirir licencia
           </a>
           <button
             type="button"

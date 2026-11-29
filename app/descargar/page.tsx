@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowLeft, Check, Download, Eye, Keyboard, MousePointer2, ShieldCheck, Sparkles } from "lucide-react"
+import { ArrowLeft, Check, Eye, KeyRound, Keyboard, MousePointer2, ShieldCheck, Sparkles } from "lucide-react"
 
 const screenshots = [
   {
@@ -71,9 +71,9 @@ export default function DescargarPage() {
               GestIA convierte tus gestos faciales y movimientos de cabeza en controles precisos para el cursor, el teclado y tus frases cotidianas.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              <a href="/#descarga" className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground shadow-lg shadow-primary/20 transition-transform hover:-translate-y-0.5">
-                <Download className="size-5" aria-hidden="true" />
-                Descargar GestIA
+              <a href="/cuenta/comprar" className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground shadow-lg shadow-primary/20 transition-transform hover:-translate-y-0.5">
+                <KeyRound className="size-5" aria-hidden="true" />
+                Adquirir licencia
               </a>
               <span className="text-sm font-medium text-muted-foreground">Para Windows 10 y 11 · Instalación en minutos</span>
             </div>
@@ -131,9 +131,9 @@ export default function DescargarPage() {
             <div>
               <div className="flex items-center gap-3 text-primary"><ShieldCheck className="size-6" aria-hidden="true" /><span className="font-bold">Accesibilidad primero</span></div>
               <h2 className="mt-4 text-3xl font-bold tracking-tight">Empieza a usar GestIA</h2>
-              <p className="mt-3 max-w-2xl text-white/70">Un único pago de S/ 39 (compra simulada, sin tarjeta) para hasta 3 computadoras. Crea tu cuenta, activa la licencia y descarga el instalador.</p>
+              <p className="mt-3 max-w-2xl text-white/70">Un único pago de S/ 39 para hasta 3 computadoras. Crea tu cuenta, adquiere la licencia y descarga el instalador desde Mi cuenta.</p>
             </div>
-            <a href="/#descarga" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 font-bold text-white transition hover:brightness-110"><Download className="size-5" aria-hidden="true" />Descargar GestIA</a>
+            <a href="/cuenta/comprar" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 font-bold text-primary-foreground transition hover:brightness-110"><KeyRound className="size-5" aria-hidden="true" />Adquirir licencia</a>
           </div>
         </section>
       </main>
