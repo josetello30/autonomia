@@ -1,19 +1,14 @@
 /**
- * Esfera 3D naranja con ojo blanco minimalista para el inicio de la landing.
+ * Esfera 3D naranja con ojo blanco para el inicio de la landing.
  *
- * Portado del prototipo "Esfera 3D — Ojo Minimalista" (Three.js r128) a la versión moderna de
- * Three.js. Cambios respecto al original para integrarla en la página:
- * - El lienzo es transparente (se ve el fondo de la página) y vive dentro de un contenedor, no a
- *   pantalla completa.
- * - La mirada apunta hacia el cursor en relación con la posición de la esfera en la pantalla.
- * - La rueda del ratón solo hace zoom después de hacer clic en la esfera, para no secuestrar el
- *   scroll de la página.
- * - En pantallas táctiles el deslizamiento vertical sigue haciendo scroll.
- * - El bucle de animación se pausa cuando la esfera no está en pantalla.
+ * El movimiento imita al cubo del logo de IMAX (src/components/logo-cube.jsx): gira sola de forma
+ * continua, se puede arrastrar para girarla 360° con inercia, se inclina y se desplaza siguiendo al
+ * mouse, flota suavemente y proyecta una sombra difusa (textura con degradado radial) que la acompaña.
+ * Como el cubo lleva una "I" por delante y por detrás, la esfera lleva un ojo en cada lado para que
+ * siempre se vea uno al girar. Los ojos parpadean solos y las pupilas miran hacia el mouse.
  */
 
 import * as THREE from "three"
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js"
 
 // Las versiones modernas de Three.js usan luces físicas: multiplicar por PI conserva el aspecto
 // que tenía el prototipo en r128.
@@ -22,11 +17,6 @@ const LIGHT_SCALE = Math.PI
 const CONFIG = {
   sphereRadius: 2.0,
   brandOrangeHex: 0xff6a2b,
-  // El encuadre se calcula según el tamaño del contenedor para que la esfera y su sombra quepan.
-  cameraFov: 36,
-  defaultTarget: new THREE.Vector3(0, -0.3, 0),
-  frameHalfHeight: 2.6,
-  frameHalfWidth: 2.75,
   eyeMaxLon: 0.46,
   eyeMaxLatOpen: 0.27,
   eyeMaxLatClosed: 0.022,
@@ -130,7 +120,6 @@ function createCurvedScleraMesh(segments = 72) {
     metalness: 0,
   })
   const mesh = new THREE.Mesh(geometry, material)
-  mesh.receiveShadow = true
   updateCurvedSclera(mesh, 0)
   return mesh
 }
@@ -188,357 +177,266 @@ function createCurvedDiscMesh(
   return mesh
 }
 
-export interface EyeSphereOptions {
-  followCursor: boolean
-  autoRotate: boolean
-  darkTheme: boolean
+
+/** Sombra difusa como la del cubo de IMAX, en tono cálido para el fondo crema de la página. */
+function createSoftShadowTexture() {
+  const canvas = document.createElement("canvas")
+  canvas.width = 256
+  canvas.height = 256
+  const ctx = canvas.getContext("2d")!
+  const grad = ctx.createRadialGradient(128, 128, 12, 128, 128, 115)
+  grad.addColorStop(0, "rgba(110, 52, 22, 0.16)")
+  grad.addColorStop(0.55, "rgba(110, 52, 22, 0.06)")
+  grad.addColorStop(1, "rgba(255, 255, 255, 0)")
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, 256, 256)
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  return texture
+}
+
+interface Eye {
+  group: THREE.Group
+  sclera: THREE.Mesh
+  pupil: THREE.Group
+  iris: THREE.Mesh
+  inner: THREE.Mesh
+  catchlight: THREE.Mesh
+}
+
+function createEye(): Eye {
+  const group = new THREE.Group()
+  const sclera = createCurvedScleraMesh(72)
+  const pupil = new THREE.Group()
+  const iris = createCurvedDiscMesh(CONFIG.pupilRadius, 0.048, CONFIG.brandOrangeHex, 0.06, 48)
+  const inner = createCurvedDiscMesh(CONFIG.pupilInnerRadius, 0.056, 0x1d1a18, 0, 40)
+  const catchlight = createCurvedDiscMesh(0.024, 0.063, 0xffffff, 0.35, 24)
+  pupil.add(iris, inner, catchlight)
+  group.add(sclera, pupil)
+  return { group, sclera, pupil, iris, inner, catchlight }
 }
 
 export interface EyeSphereHandle {
-  setFollowCursor(value: boolean): void
-  setAutoRotate(value: boolean): void
-  setDarkTheme(value: boolean): void
-  blink(): void
-  resetView(): void
   dispose(): void
 }
 
-export function createEyeSphere(container: HTMLElement, options: EyeSphereOptions): EyeSphereHandle {
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+export function createEyeSphere(container: HTMLElement): EyeSphereHandle {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
-  const state = {
-    ...options,
-    pointerX: 0,
-    pointerY: 0,
-    smoothLookX: 0,
-    smoothLookY: 0,
-    blinkProgress: 0,
-    isBlinking: false,
-    blinkPhase: 0,
-    blinkDuration: 0.24,
-    nextAutoBlinkTime: 2.8,
-    pendingDoubleBlink: false,
-    isResettingCamera: false,
-    resetStartTime: 0,
-    resetStartPos: new THREE.Vector3(),
-    resetStartTarget: new THREE.Vector3(),
-    visible: true,
-  }
-
-  const clock = new THREE.Clock()
   const scene = new THREE.Scene()
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100)
+  camera.position.set(0, 0, 7.6)
 
-  const width = container.clientWidth || 1
-  const height = container.clientHeight || 1
-  const camera = new THREE.PerspectiveCamera(CONFIG.cameraFov, width / height, 0.1, 100)
-  const defaultCameraPos = new THREE.Vector3()
-  // Distancia mínima para que la escena quepa a lo alto y a lo ancho, con la leve elevación original.
-  function computeDefaultCameraPos(aspect: number) {
-    const tanHalf = Math.tan(THREE.MathUtils.degToRad(CONFIG.cameraFov / 2))
-    const dist = Math.max(CONFIG.frameHalfHeight / tanHalf, CONFIG.frameHalfWidth / (tanHalf * aspect))
-    defaultCameraPos.set(0, CONFIG.defaultTarget.y + 0.25 * (dist / 6.4), dist)
-  }
-  computeDefaultCameraPos(width / height)
-  camera.position.copy(defaultCameraPos)
-  let userMovedCamera = false
-
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" })
-  renderer.setClearColor(0x000000, 0)
-  renderer.setSize(width, height)
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
-  renderer.shadowMap.enabled = true
-  // PCFShadowMap respeta shadow.radius en Three.js moderno (PCFSoft lo ignora): sombra difusa.
-  renderer.shadowMap.type = THREE.PCFShadowMap
+  renderer.setClearColor(0x000000, 0)
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.06
-  renderer.domElement.style.display = "block"
-  renderer.domElement.style.width = "100%"
-  renderer.domElement.style.height = "100%"
-  // Desvanece los bordes laterales para que la sombra no termine en un corte recto.
-  const edgeMask = "linear-gradient(to right, transparent, #000 10%, #000 90%, transparent)"
-  renderer.domElement.style.maskImage = edgeMask
-  renderer.domElement.style.webkitMaskImage = edgeMask
-  container.appendChild(renderer.domElement)
+  const canvas = renderer.domElement
+  canvas.style.display = "block"
+  canvas.style.width = "100%"
+  canvas.style.height = "100%"
+  canvas.style.cursor = "grab"
+  canvas.style.touchAction = "pan-y"
+  canvas.setAttribute("aria-hidden", "true")
+  container.appendChild(canvas)
 
-  const controls = new OrbitControls(camera, renderer.domElement)
-  controls.enableDamping = true
-  controls.dampingFactor = 0.06
-  controls.enablePan = false
-  controls.enableZoom = false // se activa al hacer clic en la esfera
-  controls.minDistance = 3.6
-  controls.maxDistance = 16
-  controls.rotateSpeed = 0.75
-  controls.zoomSpeed = 0.85
-  controls.target.copy(CONFIG.defaultTarget)
-  controls.addEventListener("start", () => {
-    state.isResettingCamera = false
-    userMovedCamera = true
-  })
-  // Deslizar en vertical sobre la esfera en el móvil sigue haciendo scroll de la página.
-  renderer.domElement.style.touchAction = "pan-y"
-
-  // --- Iluminación de estudio ---
-  const hemiLight = new THREE.HemisphereLight(0xfffdf8, 0xe2d8c8, 0.78 * LIGHT_SCALE)
+  // Luces de estudio del prototipo original.
+  const L = LIGHT_SCALE
+  const hemiLight = new THREE.HemisphereLight(0xfffdf8, 0xe2d8c8, 0.78 * L)
   hemiLight.position.set(0, 10, 0)
-  scene.add(hemiLight)
-
-  const keyLight = new THREE.DirectionalLight(0xfffbf2, 1.05 * LIGHT_SCALE)
+  const keyLight = new THREE.DirectionalLight(0xfffbf2, 1.05 * L)
   keyLight.position.set(4.5, 7.5, 6.0)
-  keyLight.castShadow = true
-  keyLight.shadow.mapSize.set(2048, 2048)
-  keyLight.shadow.camera.near = 2
-  keyLight.shadow.camera.far = 22
-  const d = 4.2
-  keyLight.shadow.camera.left = -d
-  keyLight.shadow.camera.right = d
-  keyLight.shadow.camera.top = d
-  keyLight.shadow.camera.bottom = -d
-  keyLight.shadow.bias = -0.0004
-  keyLight.shadow.radius = 10
-  keyLight.shadow.blurSamples = 16
-  scene.add(keyLight)
-
-  const fillLight = new THREE.DirectionalLight(0xffe9dc, 0.38 * LIGHT_SCALE)
+  const fillLight = new THREE.DirectionalLight(0xffe9dc, 0.38 * L)
   fillLight.position.set(-5.5, -1.5, 4.0)
-  scene.add(fillLight)
-
-  const rimLight = new THREE.DirectionalLight(0xfff5eb, 0.65 * LIGHT_SCALE)
+  const rimLight = new THREE.DirectionalLight(0xfff5eb, 0.65 * L)
   rimLight.position.set(-3.5, 4.5, -6.5)
-  scene.add(rimLight)
+  scene.add(hemiLight, keyLight, fillLight, rimLight)
 
-  // --- Esfera y ojo ---
-  const sphereGroup = new THREE.Group()
-  scene.add(sphereGroup)
+  // pivot: posición y giro (como el cubo). La esfera se escala para ocupar lo mismo que el cubo.
+  const pivot = new THREE.Group()
+  scene.add(pivot)
+  const body = new THREE.Group()
+  body.scale.setScalar(0.78)
+  pivot.add(body)
 
-  const mainSphere = new THREE.Mesh(
-    new THREE.SphereGeometry(CONFIG.sphereRadius, 96, 96),
-    new THREE.MeshPhysicalMaterial({
-      color: CONFIG.brandOrangeHex,
-      roughness: 0.42,
-      metalness: 0.02,
-      clearcoat: 0.16,
-      clearcoatRoughness: 0.38,
-      reflectivity: 0.45,
-    }),
+  body.add(
+    new THREE.Mesh(
+      new THREE.SphereGeometry(CONFIG.sphereRadius, 96, 96),
+      new THREE.MeshPhysicalMaterial({
+        color: CONFIG.brandOrangeHex,
+        roughness: 0.42,
+        metalness: 0.02,
+        clearcoat: 0.16,
+        clearcoatRoughness: 0.38,
+        reflectivity: 0.45,
+      }),
+    ),
   )
-  mainSphere.castShadow = true
-  mainSphere.receiveShadow = true
-  sphereGroup.add(mainSphere)
 
-  const scleraMesh = createCurvedScleraMesh(72)
-  sphereGroup.add(scleraMesh)
+  // Un ojo delante y otro detrás, para que al girar siempre se vea uno.
+  const frontEye = createEye()
+  const backEye = createEye()
+  backEye.group.rotation.y = Math.PI
+  body.add(frontEye.group, backEye.group)
+  const eyes = [frontEye, backEye]
 
-  const pupilGroup = new THREE.Group()
-  sphereGroup.add(pupilGroup)
-  const irisMesh = createCurvedDiscMesh(CONFIG.pupilRadius, 0.048, CONFIG.brandOrangeHex, 0.06, 48)
-  const innerPupilMesh = createCurvedDiscMesh(CONFIG.pupilInnerRadius, 0.056, 0x1d1a18, 0, 40)
-  const catchlightMesh = createCurvedDiscMesh(0.024, 0.063, 0xffffff, 0.35, 24)
-  pupilGroup.add(irisMesh, innerPupilMesh, catchlightMesh)
+  const shadowTex = createSoftShadowTexture()
+  const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), shadowMat)
+  shadow.rotation.x = -Math.PI / 2
+  shadow.position.y = -2.05
+  scene.add(shadow)
 
-  // --- Sombra suave en el suelo ---
-  const shadowMat = new THREE.ShadowMaterial({ color: 0x2a1e17, opacity: 0.13 })
-  const shadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), shadowMat)
-  shadowPlane.rotation.x = -Math.PI / 2
-  shadowPlane.position.y = -2.65
-  shadowPlane.receiveShadow = true
-  scene.add(shadowPlane)
-
-  function applyTheme() {
-    if (state.darkTheme) {
-      hemiLight.intensity = 0.58 * LIGHT_SCALE
-      hemiLight.groundColor.setHex(0x1e1e24)
-      keyLight.intensity = 1.12 * LIGHT_SCALE
-      rimLight.intensity = 1.05 * LIGHT_SCALE
-      shadowMat.color.setHex(0x000000)
-    } else {
-      hemiLight.intensity = 0.78 * LIGHT_SCALE
-      hemiLight.groundColor.setHex(0xe2d8c8)
-      keyLight.intensity = 1.05 * LIGHT_SCALE
-      rimLight.intensity = 0.65 * LIGHT_SCALE
-      shadowMat.color.setHex(0x2a1e17)
-    }
-  }
-  applyTheme()
-
-  function triggerBlink(allowDouble = false) {
-    if (state.isBlinking) return
-    state.isBlinking = true
-    state.blinkPhase = 0
-    state.pendingDoubleBlink = allowDouble && Math.random() < 0.22
-  }
-
-  // --- Eventos ---
-  const resizeObserver = new ResizeObserver(() => {
-    const w = container.clientWidth
-    const h = container.clientHeight
+  const resize = () => {
+    const { clientWidth: w, clientHeight: h } = container
     if (!w || !h) return
     camera.aspect = w / h
     camera.updateProjectionMatrix()
-    renderer.setSize(w, h)
-    computeDefaultCameraPos(w / h)
-    if (!userMovedCamera && !state.isResettingCamera) camera.position.copy(defaultCameraPos)
-  })
+    renderer.setSize(w, h, false)
+  }
+  resize()
+  const resizeObserver = new ResizeObserver(resize)
   resizeObserver.observe(container)
 
-  // La mirada apunta al cursor tomando como centro la propia esfera en la pantalla.
-  const onPointerMove = (e: PointerEvent) => {
+  // Interacción igual que el cubo: sigue al mouse y se arrastra para girarla 360° con inercia.
+  let baseRotX = 0.16
+  let baseRotY = -0.34
+  const mouse = { x: 0, y: 0 }
+  const smooth = { x: 0, y: 0 }
+  const velocity = { x: 0, y: 0 }
+  const prev = { x: 0, y: 0 }
+  let dragging = false
+
+  const onMove = (e: PointerEvent) => {
     const rect = container.getBoundingClientRect()
-    const cx = rect.left + rect.width / 2
-    const cy = rect.top + rect.height / 2
-    const rangeX = Math.max(window.innerWidth / 2, 1)
-    const rangeY = Math.max(window.innerHeight / 2, 1)
-    state.pointerX = THREE.MathUtils.clamp((e.clientX - cx) / rangeX, -1, 1)
-    state.pointerY = THREE.MathUtils.clamp(-(e.clientY - cy) / rangeY, -1, 1)
+    mouse.x = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1))
+    mouse.y = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1))
+    if (!dragging) return
+    velocity.x = (e.clientX - prev.x) * 0.009
+    velocity.y = (e.clientY - prev.y) * 0.009
+    baseRotY += velocity.x
+    baseRotX += velocity.y
+    prev.x = e.clientX
+    prev.y = e.clientY
   }
-  const onMouseLeave = () => {
-    state.pointerX = 0
-    state.pointerY = 0
+  const onDown = (e: PointerEvent) => {
+    dragging = true
+    prev.x = e.clientX
+    prev.y = e.clientY
+    velocity.x = 0
+    velocity.y = 0
+    canvas.style.cursor = "grabbing"
   }
-  // El zoom con la rueda solo se activa tras hacer clic en la esfera y se desactiva al salir.
-  const canvas = renderer.domElement
-  const enableZoom = () => {
-    controls.enableZoom = true
+  const onUp = () => {
+    dragging = false
+    canvas.style.cursor = "grab"
   }
-  const disableZoom = () => {
-    controls.enableZoom = false
-  }
-  window.addEventListener("pointermove", onPointerMove, { passive: true })
-  document.addEventListener("mouseleave", onMouseLeave)
-  canvas.addEventListener("pointerdown", enableZoom)
-  canvas.addEventListener("pointerleave", disableZoom)
+  window.addEventListener("pointermove", onMove)
+  canvas.addEventListener("pointerdown", onDown)
+  window.addEventListener("pointerup", onUp)
+  window.addEventListener("pointercancel", onUp)
 
-  const intersection = new IntersectionObserver(([entry]) => {
-    state.visible = entry.isIntersecting
+  let visible = true
+  const visibilityObserver = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
   })
-  intersection.observe(container)
+  visibilityObserver.observe(container)
 
-  // --- Bucle de animación ---
-  let frameId = 0
-  function animate() {
-    frameId = requestAnimationFrame(animate)
-    const dt = Math.min(clock.getDelta(), 0.05)
-    if (!state.visible) return
-    const elapsed = clock.getElapsedTime()
+  // Parpadeo natural automático (a veces doble).
+  const blink = { progress: 0, phase: 0, active: false, next: 2.8, double: false, duration: 0.24 }
 
-    // 1. Flotación suave y modulación de la sombra
-    const floatY = reducedMotion ? 0 : Math.sin(elapsed * 1.45) * 0.11
-    sphereGroup.position.y = floatY
-    const baseShadowOpacity = state.darkTheme ? 0.42 : 0.13
-    shadowMat.opacity = baseShadowOpacity * (1 - floatY * 0.65)
+  let frame = 0
+  const start = performance.now() / 1000
+  let last = start
+  const animate = () => {
+    frame = requestAnimationFrame(animate)
+    const now = performance.now() / 1000
+    const dt = Math.min(now - last, 0.1)
+    last = now
+    if (!visible) return
+    const elapsed = now - start
 
-    // 2. Rotación automática o seguimiento del cursor
-    const targetLookX = state.followCursor ? state.pointerX : 0
-    const targetLookY = state.followCursor ? state.pointerY : 0
-    const lerpFactor = 1 - Math.exp(-7.5 * dt)
-    state.smoothLookX += (targetLookX - state.smoothLookX) * lerpFactor
-    state.smoothLookY += (targetLookY - state.smoothLookY) * lerpFactor
-
-    if (state.autoRotate) {
-      sphereGroup.rotation.y += 0.45 * dt
-      sphereGroup.rotation.x += (0 - sphereGroup.rotation.x) * lerpFactor
-    } else {
-      // Si venía de girar, vuelve por el camino más corto en lugar de deshacer todas las vueltas.
-      const twoPi = Math.PI * 2
-      sphereGroup.rotation.y = ((((sphereGroup.rotation.y + Math.PI) % twoPi) + twoPi) % twoPi) - Math.PI
-      const targetRotY = state.smoothLookX * 0.24
-      const targetRotX = -state.smoothLookY * 0.16
-      sphereGroup.rotation.y += (targetRotY - sphereGroup.rotation.y) * lerpFactor
-      sphereGroup.rotation.x += (targetRotX - sphereGroup.rotation.x) * lerpFactor
+    if (!dragging) {
+      baseRotY += velocity.x
+      baseRotX += velocity.y
+      velocity.x *= 0.92
+      velocity.y *= 0.92
+      if (!reduceMotion) baseRotY += dt * 0.35
     }
 
-    // 3. Parpadeo periódico natural
-    if (!state.isBlinking && elapsed >= state.nextAutoBlinkTime) {
-      triggerBlink(true)
-      state.nextAutoBlinkTime = elapsed + 3.0 + Math.random() * 3.5
+    smooth.x += (mouse.x - smooth.x) * 0.08
+    smooth.y += (mouse.y - smooth.y) * 0.08
+
+    pivot.rotation.y += (baseRotY + smooth.x * 0.55 - pivot.rotation.y) * 0.14
+    pivot.rotation.x += (baseRotX + smooth.y * 0.42 - pivot.rotation.x) * 0.14
+
+    const float = reduceMotion ? 0 : Math.sin(now * 2) * 0.06
+    pivot.position.x += (smooth.x * 0.42 - pivot.position.x) * 0.08
+    pivot.position.y += (-smooth.y * 0.32 + float - pivot.position.y) * 0.08
+
+    shadow.position.x = pivot.position.x
+    const scale = 1 - pivot.position.y * 0.08
+    shadow.scale.set(scale, scale, 1)
+
+    // Parpadeo
+    if (!blink.active && elapsed >= blink.next) {
+      blink.active = true
+      blink.phase = 0
+      blink.double = Math.random() < 0.22
+      blink.next = elapsed + 3.0 + Math.random() * 3.5
     }
-    if (state.isBlinking) {
-      state.blinkPhase += dt / state.blinkDuration
-      if (state.blinkPhase >= 1) {
-        state.blinkPhase = 0
-        state.blinkProgress = 0
-        state.isBlinking = false
-        if (state.pendingDoubleBlink) {
-          state.pendingDoubleBlink = false
-          state.nextAutoBlinkTime = elapsed + 0.14
+    if (blink.active) {
+      blink.phase += dt / blink.duration
+      if (blink.phase >= 1) {
+        blink.active = false
+        blink.progress = 0
+        if (blink.double) {
+          blink.double = false
+          blink.next = elapsed + 0.14
         }
-      } else if (state.blinkPhase < 0.45) {
-        state.blinkProgress = state.blinkPhase / 0.45
       } else {
-        state.blinkProgress = 1 - (state.blinkPhase - 0.45) / 0.55
+        blink.progress = blink.phase < 0.45 ? blink.phase / 0.45 : 1 - (blink.phase - 0.45) / 0.55
       }
-      updateCurvedSclera(scleraMesh, state.blinkProgress)
+      for (const eye of eyes) updateCurvedSclera(eye.sclera, blink.progress)
     }
 
-    // 4. Pupila e iris dentro de la esclerótica
-    const pupilLon = state.smoothLookX * CONFIG.pupilMaxOffsetLon
-    const pupilLat = state.smoothLookY * CONFIG.pupilMaxOffsetLat
-    const blinkEase = state.blinkProgress * state.blinkProgress * (3 - 2 * state.blinkProgress)
-    const pupilOpenness = Math.max(0, 1 - blinkEase * 1.25)
-    const showPupil = pupilOpenness > 0.04
-    pupilGroup.visible = showPupil
-    if (showPupil) {
-      updateCurvedDisc(irisMesh, pupilLon, pupilLat, pupilOpenness)
-      updateCurvedDisc(innerPupilMesh, pupilLon * 1.08, pupilLat * 1.08, pupilOpenness)
-      updateCurvedDisc(catchlightMesh, pupilLon + 0.036, pupilLat + 0.036 * pupilOpenness, pupilOpenness)
+    // Pupilas hacia el mouse, encogiéndose al cerrar los párpados.
+    const pupilLon = smooth.x * CONFIG.pupilMaxOffsetLon
+    const pupilLat = -smooth.y * CONFIG.pupilMaxOffsetLat
+    const ease = blink.progress * blink.progress * (3 - 2 * blink.progress)
+    const openness = Math.max(0, 1 - ease * 1.25)
+    for (const eye of eyes) {
+      eye.pupil.visible = openness > 0.04
+      if (!eye.pupil.visible) continue
+      updateCurvedDisc(eye.iris, pupilLon, pupilLat, openness)
+      updateCurvedDisc(eye.inner, pupilLon * 1.08, pupilLat * 1.08, openness)
+      updateCurvedDisc(eye.catchlight, pupilLon + 0.036, pupilLat + 0.036 * openness, openness)
     }
 
-    // 5. Transición suave al restablecer la vista
-    if (state.isResettingCamera) {
-      const t = Math.min((elapsed - state.resetStartTime) / 0.65, 1)
-      const easeOut = 1 - Math.pow(1 - t, 3)
-      camera.position.lerpVectors(state.resetStartPos, defaultCameraPos, easeOut)
-      controls.target.lerpVectors(state.resetStartTarget, CONFIG.defaultTarget, easeOut)
-      if (t >= 1) {
-        state.isResettingCamera = false
-        userMovedCamera = false
-      }
-    }
-
-    controls.update()
     renderer.render(scene, camera)
   }
   animate()
 
   return {
-    setFollowCursor(value) {
-      state.followCursor = value
-    },
-    setAutoRotate(value) {
-      state.autoRotate = value
-    },
-    setDarkTheme(value) {
-      state.darkTheme = value
-      applyTheme()
-    },
-    blink() {
-      triggerBlink(false)
-    },
-    resetView() {
-      state.isResettingCamera = true
-      state.resetStartTime = clock.getElapsedTime()
-      state.resetStartPos.copy(camera.position)
-      state.resetStartTarget.copy(controls.target)
-    },
     dispose() {
-      cancelAnimationFrame(frameId)
+      cancelAnimationFrame(frame)
       resizeObserver.disconnect()
-      intersection.disconnect()
-      window.removeEventListener("pointermove", onPointerMove)
-      document.removeEventListener("mouseleave", onMouseLeave)
-      canvas.removeEventListener("pointerdown", enableZoom)
-      canvas.removeEventListener("pointerleave", disableZoom)
-      controls.dispose()
+      visibilityObserver.disconnect()
+      window.removeEventListener("pointermove", onMove)
+      canvas.removeEventListener("pointerdown", onDown)
+      window.removeEventListener("pointerup", onUp)
+      window.removeEventListener("pointercancel", onUp)
       scene.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
           obj.geometry.dispose()
-          const mat = obj.material as THREE.Material | THREE.Material[]
-          if (Array.isArray(mat)) mat.forEach((m) => m.dispose())
-          else mat.dispose()
+          ;(obj.material as THREE.Material).dispose()
         }
       })
+      shadowTex.dispose()
       renderer.dispose()
-      renderer.domElement.remove()
+      canvas.remove()
     },
   }
 }

@@ -49,7 +49,7 @@ export default function Page() {
             </div>
 
             {/* Esfera 3D interactiva */}
-            <EyeSphere className="h-[400px] w-full sm:h-[460px] lg:h-[540px]" />
+            <EyeSphere className="h-[360px] sm:h-[440px] lg:h-[480px]" />
           </div>
           <HeroCarousel />
         </section>
