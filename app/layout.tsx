@@ -8,20 +8,7 @@ export const metadata: Metadata = {
     'Controla tus dispositivos mediante gestos faciales e inteligencia artificial. Busca comandos en lenguaje natural y encuentra el gesto perfecto para cada acción.',
   generator: 'v0.app',
   icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
+    icon: '/favicon.ico',
     apple: '/apple-icon.png',
   },
 }
