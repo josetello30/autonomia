@@ -91,3 +91,110 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Logo animado por gesto (components/gesture-logo.tsx) */
+.gl .gl-face,
+.gl .gl-eye,
+.gl .gl-smile,
+.gl .gl-pucker,
+.gl .gl-mouth-open,
+.gl .gl-brows {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.gl .gl-pucker,
+.gl .gl-mouth-open,
+.gl .gl-brows {
+  opacity: 0;
+}
+.gl[data-gesture='open-mouth'] .gl-smile {
+  animation: gl-smile-out 2.2s ease-in-out infinite;
+}
+.gl[data-gesture='open-mouth'] .gl-mouth-open {
+  animation: gl-mouth-open 2.2s ease-in-out infinite;
+}
+.gl[data-gesture='smile'] .gl-smile {
+  animation: gl-big-smile 2.4s ease-in-out infinite;
+}
+.gl[data-gesture='smile'] .gl-eye {
+  animation: gl-happy-eyes 2.4s ease-in-out infinite;
+}
+.gl[data-gesture='move'] .gl-face {
+  animation: gl-move 3.6s ease-in-out infinite;
+}
+.gl[data-gesture='wink-left'] .gl-eye-l,
+.gl[data-gesture='wink-right'] .gl-eye-r {
+  animation: gl-wink 1.8s ease-in-out infinite;
+}
+.gl[data-gesture='wink-left'] .gl-smile,
+.gl[data-gesture='wink-right'] .gl-smile {
+  animation: gl-smirk 1.8s ease-in-out infinite;
+}
+.gl[data-gesture='pucker'] .gl-smile {
+  animation: gl-smile-out 2.4s ease-in-out infinite;
+}
+.gl[data-gesture='pucker'] .gl-pucker {
+  animation: gl-pucker-in 2.4s ease-in-out infinite;
+}
+.gl[data-gesture='close-eyes'] .gl-eye {
+  animation: gl-close 2.6s ease-in-out infinite;
+}
+.gl[data-gesture='brows'] .gl-brows {
+  animation: gl-brows 2.2s ease-in-out infinite;
+}
+.gl[data-gesture='brows'] .gl-eye {
+  animation: gl-eyes-wide 2.2s ease-in-out infinite;
+}
+
+@keyframes gl-move {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-13px, 0); }
+  40% { transform: translate(13px, 0); }
+  60% { transform: translate(0, -10px); }
+  80% { transform: translate(0, 10px); }
+}
+@keyframes gl-wink {
+  0%, 20%, 70%, 100% { transform: scaleY(1); }
+  32%, 58% { transform: scaleY(0.12); }
+}
+@keyframes gl-smirk {
+  0%, 20%, 70%, 100% { transform: rotate(0deg); }
+  32%, 58% { transform: rotate(-4deg) scale(1.04); }
+}
+@keyframes gl-smile-out {
+  0%, 15%, 85%, 100% { opacity: 1; transform: scale(1); }
+  30%, 70% { opacity: 0; transform: scale(0.3); }
+}
+@keyframes gl-pucker-in {
+  0%, 15%, 85%, 100% { opacity: 0; transform: scale(0.4); }
+  30%, 70% { opacity: 1; transform: scale(1); }
+}
+@keyframes gl-mouth-open {
+  0%, 15%, 85%, 100% { opacity: 0; transform: scaleY(0.2); }
+  30%, 70% { opacity: 1; transform: scaleY(1); }
+}
+@keyframes gl-big-smile {
+  0%, 15%, 85%, 100% { transform: scale(1); }
+  30%, 70% { transform: scale(1.22, 1.35); }
+}
+@keyframes gl-happy-eyes {
+  0%, 15%, 85%, 100% { transform: scaleY(1); }
+  30%, 70% { transform: translateY(-2px) scaleY(0.55); }
+}
+@keyframes gl-close {
+  0%, 15%, 85%, 100% { transform: scaleY(1); }
+  28%, 72% { transform: scaleY(0.12); }
+}
+@keyframes gl-brows {
+  0%, 15%, 85%, 100% { opacity: 0; transform: translateY(6px); }
+  30%, 70% { opacity: 1; transform: translateY(-4px); }
+}
+@keyframes gl-eyes-wide {
+  0%, 15%, 85%, 100% { transform: scale(1); }
+  30%, 70% { transform: scale(1.25); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gl * {
+    animation: none !important;
+  }
+}
