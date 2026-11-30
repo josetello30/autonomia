@@ -5,6 +5,11 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --font-sans: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-tech), ui-monospace, monospace;
+  --color-signal: var(--signal);
+  --color-border-strong: var(--border-strong);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -48,41 +53,45 @@
 }
 
 :root {
-  color-scheme: light;
-  --background: #f3efe6;
-  --foreground: #13171c;
-  --card: #ffffff;
-  --card-foreground: #13171c;
-  --popover: #ffffff;
-  --popover-foreground: #13171c;
-  --primary: #ff6a2b;
-  --primary-foreground: #ffffff;
-  --secondary: #e8e1d5;
-  --secondary-foreground: #13171c;
-  --muted: #ebe5db;
-  --muted-foreground: #58616b;
-  --accent: #ff6a2b;
-  --accent-foreground: #ffffff;
-  --success: #2f8f5b;
-  --warning: #9a5b00;
-  --destructive: #c94732;
-  --border: #d8d0c3;
-  --input: #ffffff;
-  --ring: #ff6a2b;
-  --chart-1: #ff6a2b;
-  --chart-2: #13171c;
-  --chart-3: #f3efe6;
-  --chart-4: #d8d0c3;
-  --chart-5: #2f8f5b;
-  --radius: 0.875rem;
-  --sidebar: #13171c;
-  --sidebar-foreground: #ffffff;
-  --sidebar-primary: #ff6a2b;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #2a3037;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #3b424a;
-  --sidebar-ring: #ff6a2b;
+  /* Neofuturista de precisión biométrica: azul medianoche + cian óptico. */
+  color-scheme: dark;
+  --background: #060913;
+  --foreground: #e6edf7;
+  --card: #0d1324;
+  --card-foreground: #e6edf7;
+  --popover: #0d1324;
+  --popover-foreground: #e6edf7;
+  --primary: #38bdf8;
+  --primary-foreground: #03101d;
+  --secondary: #141c33;
+  --secondary-foreground: #e6edf7;
+  --muted: #0a1020;
+  --muted-foreground: #8d99b0;
+  --accent: #0ea5e9;
+  --accent-foreground: #03101d;
+  --signal: #3b82f6;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --destructive: #f87171;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --input: #0a1020;
+  --ring: #38bdf8;
+  --chart-1: #38bdf8;
+  --chart-2: #3b82f6;
+  --chart-3: #0ea5e9;
+  --chart-4: #8d99b0;
+  --chart-5: #34d399;
+  --radius: 0.75rem;
+  --sidebar: #0d1324;
+  --sidebar-foreground: #e6edf7;
+  --sidebar-primary: #38bdf8;
+  --sidebar-primary-foreground: #03101d;
+  --sidebar-accent: #141c33;
+  --sidebar-accent-foreground: #e6edf7;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: #38bdf8;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
@@ -91,6 +100,148 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: 'ss01', 'tnum';
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 35%, transparent);
+  }
+}
+
+/* ---------- Atmósfera y microinteracciones (curva ease-out-expo) ---------- */
+
+/* Etiqueta técnica en monoespaciada */
+.tech-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Rejilla de calibración muy tenue detrás del hero */
+.hud-grid {
+  background-image:
+    linear-gradient(to right, rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 70% 60% at 60% 40%, #000 30%, transparent 75%);
+}
+
+/* Botones táctiles: escalón al pasar, se hunden al presionar */
+.btn-tactile {
+  transition:
+    transform 180ms var(--ease-out-expo),
+    background-color 180ms var(--ease-out-expo),
+    border-color 180ms var(--ease-out-expo),
+    box-shadow 260ms var(--ease-out-expo),
+    color 180ms var(--ease-out-expo);
+  will-change: transform;
+}
+@media (hover: hover) {
+  .btn-tactile:hover {
+    transform: translateY(-1px);
+  }
+}
+.btn-tactile:active {
+  transform: translateY(0) scale(0.97);
+  transition-duration: 90ms;
+}
+
+/* Iluminación direccional: un brillo sigue al puntero (variables --mx/--my desde PointerGlow) */
+[data-glow] {
+  position: relative;
+  isolation: isolate;
+}
+[data-glow]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0;
+  background: radial-gradient(
+    220px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in oklab, var(--primary) 18%, transparent),
+    transparent 70%
+  );
+  transition: opacity 300ms var(--ease-out-expo);
+}
+@media (hover: hover) {
+  [data-glow]:hover::before {
+    opacity: 1;
+  }
+}
+
+/* Superficie elevada estilo hardware: borde fino y luz superior */
+.surface {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 40%),
+    var(--card);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Tarjeta enlazada: sube 2px */
+.lift {
+  transition:
+    transform 260ms var(--ease-out-expo),
+    border-color 260ms var(--ease-out-expo);
+}
+@media (hover: hover) {
+  .lift:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-strong);
+  }
+}
+
+/* Entrada única del hero */
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.hero-in > * {
+  animation: hero-in 900ms var(--ease-out-expo) both;
+}
+.hero-in > *:nth-child(2) { animation-delay: 70ms; }
+.hero-in > *:nth-child(3) { animation-delay: 140ms; }
+.hero-in > *:nth-child(4) { animation-delay: 210ms; }
+.hero-in > *:nth-child(5) { animation-delay: 280ms; }
+
+/* Punto de estado que late */
+@keyframes signal-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.signal-dot {
+  animation: signal-pulse 2.4s ease-in-out infinite;
+}
+
+/* Barrido de escaneo en la vista previa de la consola */
+@keyframes scan-sweep {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100%); }
+}
+.scan-sweep {
+  animation: scan-sweep 3.2s var(--ease-out-expo) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-in > *,
+  .signal-dot,
+  .scan-sweep {
+    animation: none !important;
+  }
+  .btn-tactile,
+  .lift {
+    transition: none;
   }
 }
 
@@ -199,4 +350,602 @@
   .gl * {
     animation: none !important;
   }
+}
+
+/* =====================  Motion v2 (Emil Kowalski: ease-out fuerte, transform/opacity)  ===================== */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* --- Título del hero: palabras que suben desde una máscara --- */
+.word-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.word-rise {
+  display: inline-block;
+  animation: word-rise 900ms var(--ease-out) both;
+}
+@keyframes word-rise {
+  from { transform: translateY(105%); }
+  to { transform: none; }
+}
+
+/* --- Entrada de secciones (solo encabezados y bloques principales) --- */
+.reveal > * {
+  opacity: 0;
+  transform: translateY(12px);
+  filter: blur(6px);
+  transition:
+    opacity 700ms var(--ease-out),
+    transform 700ms var(--ease-out),
+    filter 700ms var(--ease-out);
+}
+.reveal > *:nth-child(2) { transition-delay: 60ms; }
+.reveal > *:nth-child(3) { transition-delay: 120ms; }
+.reveal > *:nth-child(4) { transition-delay: 180ms; }
+.reveal[data-inview] > * {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+/* --- Visor biométrico: arranque y fijación --- */
+.hud-boot .hud-corner {
+  animation: hud-corner 900ms var(--ease-out) 250ms both;
+}
+.hud-boot .hud-corner[data-c='tl'] { --cx: 22px; --cy: 22px; }
+.hud-boot .hud-corner[data-c='tr'] { --cx: -22px; --cy: 22px; }
+.hud-boot .hud-corner[data-c='bl'] { --cx: 22px; --cy: -22px; }
+.hud-boot .hud-corner[data-c='br'] { --cx: -22px; --cy: -22px; }
+@keyframes hud-corner {
+  from { opacity: 0; transform: translate(var(--cx), var(--cy)); }
+  to { opacity: 1; transform: none; }
+}
+.hud-boot .hud-readout {
+  animation: hud-flicker 700ms steps(1) 650ms both;
+}
+@keyframes hud-flicker {
+  0% { opacity: 0; }
+  20% { opacity: 0.8; }
+  30% { opacity: 0.1; }
+  45% { opacity: 1; }
+  55% { opacity: 0.4; }
+  65%, 100% { opacity: 1; }
+}
+/* Barrido único de calibración al cargar */
+.hud-boot .hud-calibrate {
+  animation: hud-calibrate 1400ms var(--ease-in-out) 350ms both;
+}
+@keyframes hud-calibrate {
+  0% { transform: translateY(0); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(var(--hud-h, 480px)); opacity: 0; }
+}
+.hud-stage {
+  animation: hud-stage 1100ms var(--ease-out) 150ms both;
+}
+@keyframes hud-stage {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+/* Retícula: anillo que gira lento y se cierra al fijar */
+.hud-ring {
+  transition: transform 300ms var(--ease-out), color 300ms var(--ease-out);
+}
+.hud-ring-spin {
+  animation: hud-spin 24s linear infinite;
+  transform-origin: center;
+}
+@keyframes hud-spin {
+  to { transform: rotate(360deg); }
+}
+.hud-lock-label {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .hud-frame:hover .hud-ring {
+    transform: scale(0.84);
+    color: color-mix(in oklab, var(--primary) 80%, transparent);
+  }
+  .hud-frame:hover .hud-corner {
+    border-color: var(--primary);
+  }
+  .hud-frame:hover .hud-lock-off { opacity: 0; transform: translateY(-4px); }
+  .hud-frame .hud-lock-on { opacity: 0; transform: translateY(4px); }
+  .hud-frame:hover .hud-lock-on { opacity: 1; transform: none; }
+}
+@media not ((hover: hover) and (pointer: fine)) {
+  .hud-lock-on { display: none; }
+}
+.hud-corner {
+  transition: border-color 300ms var(--ease-out);
+}
+
+/* --- Consola: indicador que se desliza entre comandos --- */
+.console-indicator {
+  transition:
+    transform 260ms var(--ease-in-out),
+    height 260ms var(--ease-in-out);
+}
+.console-preview {
+  animation: console-in 260ms var(--ease-out) both;
+}
+@keyframes console-in {
+  from { opacity: 0; transform: translateY(6px); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.console-face {
+  animation: console-face 320ms var(--ease-out) both;
+}
+@keyframes console-face {
+  from { opacity: 0.4; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+/* --- Botón principal: brillo que cruza y flecha que avanza --- */
+.btn-shine {
+  overflow: hidden;
+}
+.btn-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%);
+  transform: translateX(-120%);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-shine:hover::after {
+    transform: translateX(120%);
+    transition: transform 700ms var(--ease-out);
+  }
+  .btn-tactile:hover .btn-nudge {
+    transform: translateX(2px);
+  }
+}
+.btn-nudge {
+  transition: transform 200ms var(--ease-out);
+}
+
+/* --- Barra de navegación: progreso de lectura y sección activa --- */
+.nav-progress {
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.nav-link-bar {
+  transform: scaleX(0);
+  transition: transform 260ms var(--ease-out);
+}
+.nav-link[aria-current='true'] .nav-link-bar {
+  transform: scaleX(1);
+}
+
+/* --- Cómo funciona: pulso que recorre los tres pasos --- */
+.step-track {
+  background: linear-gradient(90deg, transparent, var(--border-strong) 8%, var(--border-strong) 92%, transparent);
+}
+.step-pulse {
+  animation: step-pulse 3.6s var(--ease-in-out) infinite;
+}
+@keyframes step-pulse {
+  0% { transform: translateX(0); opacity: 0; }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { transform: translateX(var(--track-w, 800px)); opacity: 0; }
+}
+.step-icon {
+  animation: step-glow 3.6s ease-out infinite;
+  animation-delay: var(--glow-delay, 0s);
+}
+@keyframes step-glow {
+  0%, 30%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+  8% { box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.18), 0 0 24px rgba(56, 189, 248, 0.45); }
+}
+
+/* --- Barra de coincidencia: se llena al aparecer --- */
+.match-bar {
+  transform-origin: left;
+  transform: scaleX(var(--p, 1));
+  transition: transform 600ms var(--ease-out);
+}
+@starting-style {
+  .match-bar { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word-rise,
+  .hud-boot .hud-corner,
+  .hud-boot .hud-calibrate,
+  .hud-stage,
+  .hud-ring-spin,
+  .step-pulse,
+  .step-icon {
+    animation: none !important;
+  }
+  .hud-boot .hud-readout,
+  .console-preview,
+  .console-face {
+    animation-name: fade-only;
+  }
+  .reveal > * {
+    transform: none;
+    filter: none;
+  }
+  .console-indicator,
+  .match-bar,
+  .btn-nudge {
+    transition: none;
+  }
+  .btn-shine::after { display: none; }
+  .hud-boot .hud-calibrate { opacity: 0; }
+}
+@keyframes fade-only {
+  from { opacity: 0; }
+}
+.hud-ring-spin { transform-box: view-box; }
+.hero-in > h1 { animation: none; }
+
+/* =====================  Animación de apertura (components/intro-splash.tsx)  ===================== */
+/* Sin la clase, la capa nunca se ve (visitas repetidas, reducir movimiento, otras páginas). */
+html:not(.intro-playing):not(.intro-flying) .intro-overlay {
+  display: none;
+}
+/* Mientras la carita hace los gestos, la entrada del inicio espera congelada. */
+html.intro-playing main *,
+html.intro-playing header * {
+  animation-play-state: paused !important;
+}
+html.intro-playing [data-brand-logo],
+html.intro-flying [data-brand-logo] {
+  opacity: 0;
+}
+html.intro-playing {
+  overflow: hidden;
+}
+/* Seguro: si algo falla, la capa se retira sola a los 4 s. */
+.intro-overlay {
+  animation: intro-failsafe 1ms linear 4s forwards;
+}
+@keyframes intro-failsafe {
+  to { visibility: hidden; pointer-events: none; }
+}
+
+/* Gestos de la carita en 1,45 s: cabeza, guiño izq., guiño der., boca, sonrisa con cejas. */
+.gl[data-gesture='intro'] {
+  animation: gl-i-enter 420ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@keyframes gl-i-enter {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+.gl[data-gesture='intro'] .gl-face { animation: gl-i-head 1450ms ease-in-out both; }
+.gl[data-gesture='intro'] .gl-eye-l { animation: gl-i-wink-l 1450ms ease-in-out both; }
+.gl[data-gesture='intro'] .gl-eye-r { animation: gl-i-wink-r 1450ms ease-in-out both; }
+.gl[data-gesture='intro'] .gl-mouth-open { animation: gl-i-mouth 1450ms ease-in-out both; }
+.gl[data-gesture='intro'] .gl-smile { animation: gl-i-smile 1450ms ease-in-out both; }
+.gl[data-gesture='intro'] .gl-brows { animation: gl-i-brows 1450ms ease-in-out both; }
+@keyframes gl-i-head {
+  0% { transform: none; }
+  7% { transform: translate(-12px, 0); }
+  14% { transform: translate(12px, 0); }
+  20%, 100% { transform: none; }
+}
+@keyframes gl-i-wink-l {
+  0%, 22%, 34%, 100% { transform: scaleY(1); }
+  27%, 30% { transform: scaleY(0.12); }
+  72%, 92% { transform: translateY(-2px) scaleY(0.55); }
+}
+@keyframes gl-i-wink-r {
+  0%, 36%, 48%, 100% { transform: scaleY(1); }
+  41%, 44% { transform: scaleY(0.12); }
+  72%, 92% { transform: translateY(-2px) scaleY(0.55); }
+}
+@keyframes gl-i-mouth {
+  0%, 50%, 68%, 100% { opacity: 0; transform: scaleY(0.2); }
+  55%, 63% { opacity: 1; transform: scaleY(1); }
+}
+@keyframes gl-i-smile {
+  0%, 50% { opacity: 1; transform: none; }
+  54%, 64% { opacity: 0; transform: scale(0.3); }
+  70% { opacity: 1; transform: none; }
+  78%, 92% { opacity: 1; transform: scale(1.22, 1.35); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes gl-i-brows {
+  0%, 70%, 100% { opacity: 0; transform: translateY(6px); }
+  78%, 92% { opacity: 1; transform: translateY(-4px); }
+}
+
+/* =====================  Tutorial de la demo  ===================== */
+.demo-rail {
+  transform-origin: left;
+  transition: transform 600ms var(--ease-in-out);
+}
+.step-pill-active {
+  box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.5);
+  animation: pill-pulse 2.4s ease-out infinite;
+}
+@keyframes pill-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.45); }
+  70%, 100% { box-shadow: 0 0 0 8px rgba(56, 189, 248, 0); }
+}
+.check-pop {
+  animation: check-pop 360ms var(--ease-out) both;
+}
+@keyframes check-pop {
+  from { opacity: 0; transform: scale(0.5) rotate(-20deg); }
+  60% { transform: scale(1.15); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Panel: entra desde el lado hacia el que avanzas */
+.step-panel {
+  animation: step-panel-in 420ms var(--ease-out) both;
+}
+@keyframes step-panel-in {
+  from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 24px)); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.step-mascot {
+  animation: mascot-in 520ms var(--ease-out) 120ms both;
+}
+@keyframes mascot-in {
+  from { opacity: 0; transform: scale(0.85) rotate(-8deg); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Aviso de fase que cruza el recuadro */
+.phase-banner {
+  animation: phase-fade 1300ms var(--ease-out) both;
+}
+.phase-banner-band {
+  animation: phase-band 1300ms var(--ease-in-out) both;
+}
+@keyframes phase-fade {
+  0% { opacity: 0; }
+  15%, 75% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+@keyframes phase-band {
+  0% { clip-path: inset(0 100% 0 0); }
+  25%, 75% { clip-path: inset(0 0 0 0); }
+  100% { clip-path: inset(0 0 0 100%); }
+}
+
+/* Objetivos: aparecen escalonados, onda al alcanzarlos y anillo al apuntar */
+.demo-target {
+  animation: target-in 420ms var(--ease-out) both;
+}
+@keyframes target-in {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: none; }
+}
+.target-ripple {
+  animation: target-ripple 700ms var(--ease-out) both;
+}
+@keyframes target-ripple {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.9); }
+}
+.target-lock {
+  animation: target-lock 1.2s linear infinite;
+  border-style: dashed;
+}
+@keyframes target-lock {
+  to { transform: rotate(360deg); }
+}
+
+/* Fase superada */
+.step-success {
+  animation: step-success 380ms var(--ease-out) both;
+}
+@keyframes step-success {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.success-burst {
+  animation: success-burst 600ms var(--ease-out) both;
+}
+@keyframes success-burst {
+  0% { transform: scale(0.6); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6); }
+  60% { transform: scale(1.08); }
+  100% { transform: none; box-shadow: 0 0 0 18px rgba(52, 211, 153, 0); }
+}
+.next-countdown {
+  animation: next-countdown 1400ms linear both;
+}
+@keyframes next-countdown {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.count-bump {
+  animation: count-bump 300ms var(--ease-out);
+}
+@keyframes count-bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.18); }
+  100% { transform: none; }
+}
+.confetti {
+  animation: confetti 900ms var(--ease-out) both;
+}
+@keyframes confetti {
+  from { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); }
+  to { opacity: 0; transform: rotate(var(--a)) translateY(-56px) scale(0.4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-pill-active,
+  .check-pop,
+  .step-mascot,
+  .phase-banner-band,
+  .demo-target,
+  .target-ripple,
+  .target-lock,
+  .success-burst,
+  .count-bump,
+  .confetti {
+    animation: none !important;
+  }
+  .step-panel,
+  .step-success {
+    animation-name: fade-only;
+  }
+  .phase-banner { display: none; }
+  .demo-rail { transition: none; }
+}
+
+/* =====================  Gestos combinados de la carita (tarjetas de comandos)  ===================== */
+.gl .gl-dwell { opacity: 0; }
+
+/* Mover la cabeza: la cara gira y se desplaza de verdad (izquierda, derecha, arriba, abajo). */
+.gl[data-gesture='move'] .gl-face {
+  animation: gl-move-head 3.2s cubic-bezier(0.77, 0, 0.175, 1) infinite;
+}
+@keyframes gl-move-head {
+  0%, 100% { transform: none; }
+  15% { transform: translate(-24px, 0) rotate(-11deg) skewY(-3deg); }
+  30% { transform: none; }
+  45% { transform: translate(24px, 0) rotate(11deg) skewY(3deg); }
+  60% { transform: none; }
+  72% { transform: translate(0, -18px) scaleY(0.93); }
+  86% { transform: translate(0, 18px) scaleY(0.93); }
+}
+
+/* Arrastrar: sonrisa (agarra), la cabeza lleva el elemento, otra sonrisa (suelta). */
+.gl[data-gesture='drag'] .gl-smile { animation: gl-drag-smile 3.4s ease-in-out infinite; }
+.gl[data-gesture='drag'] .gl-face { animation: gl-drag-move 3.4s cubic-bezier(0.77, 0, 0.175, 1) infinite; }
+@keyframes gl-drag-smile {
+  0%, 4%, 24%, 72%, 92%, 100% { transform: scale(1); }
+  10%, 18%, 78%, 86% { transform: scale(1.22, 1.35); }
+}
+@keyframes gl-drag-move {
+  0%, 24% { transform: none; }
+  45%, 70% { transform: translate(20px, -8px) rotate(8deg); }
+  92%, 100% { transform: none; }
+}
+
+/* Desplazar: fruncir los labios y luego alejar la cabeza hacia abajo y arriba. */
+.gl[data-gesture='scroll'] .gl-smile { animation: gl-scroll-smile 3.4s ease-in-out infinite; }
+.gl[data-gesture='scroll'] .gl-pucker { animation: gl-scroll-pucker 3.4s ease-in-out infinite; }
+.gl[data-gesture='scroll'] .gl-face { animation: gl-scroll-move 3.4s cubic-bezier(0.77, 0, 0.175, 1) infinite; }
+@keyframes gl-scroll-smile {
+  0%, 4%, 92%, 100% { opacity: 1; transform: none; }
+  12%, 84% { opacity: 0; transform: scale(0.3); }
+}
+@keyframes gl-scroll-pucker {
+  0%, 4%, 92%, 100% { opacity: 0; transform: scale(0.4); }
+  12%, 84% { opacity: 1; transform: none; }
+}
+@keyframes gl-scroll-move {
+  0%, 22%, 100% { transform: none; }
+  38%, 50% { transform: translate(0, 16px) rotate(0deg) scaleY(0.93); }
+  66%, 78% { transform: translate(0, -16px) scaleY(0.93); }
+  90% { transform: none; }
+}
+
+/* Clic sin gestos: la cara se queda quieta y el anillo de permanencia se llena. */
+.gl[data-gesture='dwell'] .gl-dwell { animation: gl-dwell 2.6s linear infinite; }
+.gl[data-gesture='dwell'] .gl-face { animation: gl-dwell-click 2.6s ease-out infinite; }
+@keyframes gl-dwell {
+  0% { opacity: 1; stroke-dashoffset: 100; }
+  58% { opacity: 1; stroke-dashoffset: 0; }
+  70%, 100% { opacity: 0; stroke-dashoffset: 0; }
+}
+@keyframes gl-dwell-click {
+  0%, 58%, 72%, 100% { transform: none; }
+  63% { transform: scale(0.92); }
+}
+
+/* Cursor + clic: lleva la cabeza hasta la tecla y hace el guiño izquierdo. */
+.gl[data-gesture='point-click'] .gl-face { animation: gl-point-move 3s cubic-bezier(0.77, 0, 0.175, 1) infinite; }
+.gl[data-gesture='point-click'] .gl-eye-l { animation: gl-point-wink 3s ease-in-out infinite; }
+@keyframes gl-point-move {
+  0%, 100% { transform: none; }
+  30%, 80% { transform: translate(-16px, -10px) rotate(-8deg); }
+}
+@keyframes gl-point-wink {
+  0%, 46%, 64%, 100% { transform: scaleY(1); }
+  52%, 58% { transform: scaleY(0.12); }
+}
+
+/* Vista previa en la tarjeta */
+.gesture-tile {
+  transition:
+    border-color 200ms var(--ease-out),
+    background-color 200ms var(--ease-out),
+    box-shadow 300ms var(--ease-out);
+}
+.gesture-tile[aria-pressed='true'] {
+  border-color: color-mix(in oklab, var(--primary) 60%, transparent);
+  box-shadow: 0 0 24px -6px rgba(56, 189, 248, 0.55);
+}
+.gesture-tile .gl {
+  transition: opacity 200ms var(--ease-out), transform 300ms var(--ease-out);
+}
+.gesture-tile[aria-pressed='false'] .gl {
+  opacity: 0.55;
+}
+.gesture-tile[aria-pressed='true'] .gl {
+  transform: scale(1.06);
+}
+.gesture-tile-play {
+  transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+.gesture-tile[aria-pressed='true'] .gesture-tile-play {
+  opacity: 0;
+  transform: scale(0.8);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gl[data-gesture='move'] .gl-face,
+  .gl[data-gesture='drag'] .gl-face,
+  .gl[data-gesture='scroll'] .gl-face,
+  .gl[data-gesture='point-click'] .gl-face {
+    animation: none !important;
+  }
+}
+
+/* Demostración a tamaño de tarjeta: se abre en círculo desde el botón «Ver gesto». */
+.gesture-overlay {
+  clip-path: circle(150% at var(--ox) var(--oy));
+  animation: gesture-overlay-in 480ms var(--ease-out) both;
+}
+.gesture-overlay[data-phase='closing'] {
+  animation: gesture-overlay-out 280ms var(--ease-in-out) both;
+}
+@keyframes gesture-overlay-in {
+  from { clip-path: circle(0% at var(--ox) var(--oy)); }
+  to { clip-path: circle(150% at var(--ox) var(--oy)); }
+}
+@keyframes gesture-overlay-out {
+  from { clip-path: circle(150% at var(--ox) var(--oy)); opacity: 1; }
+  to { clip-path: circle(0% at var(--ox) var(--oy)); opacity: 0.6; }
+}
+.gesture-overlay-face {
+  animation: gesture-face-in 520ms var(--ease-out) 80ms both;
+}
+@keyframes gesture-face-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+.gesture-overlay-text {
+  animation: console-in 360ms var(--ease-out) 200ms both;
+}
+.gesture-overlay-timer {
+  animation: next-countdown var(--show, 4200ms) linear both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gesture-overlay,
+  .gesture-overlay[data-phase='closing'] {
+    animation-name: fade-only;
+  }
+  .gesture-overlay-face,
+  .gesture-overlay-text { animation: none; }
 }

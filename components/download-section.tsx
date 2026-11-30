@@ -36,7 +36,7 @@ function formatDate(iso: string | null) {
 /** Botón principal de la sección: adquirir la licencia (o «Próximamente» si aún no hay instalador). */
 function LicenseButton({ platform, price }: { platform: Platform; price: string | null }) {
   const base =
-    "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-6 py-3 text-base font-bold transition-[transform,filter] duration-150 ease-out focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto"
+    "btn-tactile inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-6 py-3 text-base font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto"
   if (!platform.available) {
     return (
       <button
@@ -54,7 +54,7 @@ function LicenseButton({ platform, price }: { platform: Platform; price: string 
   return (
     <Link
       href="/cuenta/comprar"
-      className={cn(base, "bg-primary text-primary-foreground hover:brightness-110 active:scale-[0.97]")}
+      className={cn(base, "bg-primary text-primary-foreground shadow-[0_0_0_1px_rgba(56,189,248,0.4),0_10px_40px_-10px_rgba(56,189,248,0.55)] hover:bg-[#5cc8fa]")}
     >
       <KeyRound className="size-5" aria-hidden="true" />
       Adquirir licencia{price ? ` · ${price}` : ""}
@@ -102,11 +102,11 @@ export function DownloadSection({ download }: { download: PublicDownload }) {
   }
 
   return (
-    <section id="descarga" aria-labelledby="descarga-title" className="scroll-mt-24 bg-[#13171c] text-white">
+    <section id="descarga" aria-labelledby="descarga-title" className="scroll-mt-24 border-t border-border bg-[#080c19] text-foreground">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1.1fr_0.9fr]">
         <div>
-          <p className="text-sm font-bold uppercase tracking-widest text-primary">Descarga</p>
-          <h2 id="descarga-title" className="mt-3 text-balance text-3xl font-bold tracking-tight sm:text-4xl">
+          <p className="tech-label text-primary">Licencia y descarga</p>
+          <h2 id="descarga-title" className="mt-3 text-balance text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">
             Lleva GestIA a tu computadora
           </h2>
           <p className="mt-4 max-w-xl leading-7 text-white/70">
@@ -163,19 +163,19 @@ export function DownloadSection({ download }: { download: PublicDownload }) {
           <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-sm">
             <div className="flex gap-2">
               <dt className="text-white/50">Versión</dt>
-              <dd className="font-semibold">{download.version}</dd>
+              <dd className="font-mono text-foreground">{download.version}</dd>
             </div>
             <div className="flex gap-2">
               <dt className="text-white/50">Fecha</dt>
-              <dd className="font-semibold">{formatDate(download.releaseDate)}</dd>
+              <dd className="font-mono text-foreground">{formatDate(download.releaseDate)}</dd>
             </div>
             <div className="flex gap-2">
               <dt className="text-white/50">Precio</dt>
-              <dd className="font-semibold">{download.price ? `${download.price} · pago único` : "Por anunciar"}</dd>
+              <dd className="font-mono text-foreground">{download.price ? `${download.price} · pago único` : "Por anunciar"}</dd>
             </div>
             <div className="flex gap-2">
               <dt className="text-white/50">Tamaño</dt>
-              <dd className="font-semibold">{main.size ?? "Por anunciar"}</dd>
+              <dd className="font-mono text-foreground">{main.size ?? "Por anunciar"}</dd>
             </div>
           </dl>
 
@@ -209,8 +209,8 @@ export function DownloadSection({ download }: { download: PublicDownload }) {
         </div>
 
         <div className="flex flex-col gap-5">
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-            <h3 className="font-bold">Requisitos mínimos</h3>
+          <div className="surface rounded-2xl p-5">
+            <h3 className="font-semibold">Requisitos mínimos</h3>
             <ul className="mt-3 flex flex-col gap-2.5 text-sm text-white/80">
               {download.requirements.map((item, index) => {
                 const Icon = REQUIREMENT_ICONS[index] ?? Check
@@ -223,8 +223,8 @@ export function DownloadSection({ download }: { download: PublicDownload }) {
             </ul>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-            <h3 className="font-bold">Instálala en 3 pasos</h3>
+          <div className="surface rounded-2xl p-5">
+            <h3 className="font-semibold">Instálala en 3 pasos</h3>
             <ol className="mt-3 flex flex-col gap-2.5 text-sm text-white/80">
               {[
                 "Crea tu cuenta, adquiere la licencia y descarga el instalador desde «Mi cuenta». No necesitas ser administrador.",
@@ -233,7 +233,7 @@ export function DownloadSection({ download }: { download: PublicDownload }) {
               ].map(
                 (item, index) => (
                   <li key={item} className="flex items-center gap-2.5">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-md border border-primary/40 font-mono text-xs text-primary">
                       {index + 1}
                     </span>
                     {item}

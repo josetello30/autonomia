@@ -1,7 +1,8 @@
 "use client"
 
-import { useState } from "react"
-import { Menu, X, ScanFace, Hand, Search, HelpCircle, Play, KeyRound, CircleUser } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { GestureLogo } from "@/components/gesture-logo"
+import { Menu, X, Hand, Search, HelpCircle, Play, KeyRound, CircleUser } from "lucide-react"
 
 const LINKS = [
   { label: "Demo", href: "#simulador", icon: Play },
@@ -12,15 +13,48 @@ const LINKS = [
 
 export function NavBar() {
   const [open, setOpen] = useState(false)
+  const [active, setActive] = useState<string | null>(null)
+  const progressRef = useRef<HTMLDivElement>(null)
+
+  // Progreso de lectura (transform en rAF) y sección visible para marcar el enlace activo.
+  useEffect(() => {
+    let raf = 0
+    const onScroll = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        const max = document.documentElement.scrollHeight - window.innerHeight
+        const p = max > 0 ? window.scrollY / max : 0
+        if (progressRef.current) progressRef.current.style.transform = `scaleX(${p})`
+      })
+    }
+    onScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    const ids = LINKS.map((l) => l.href.slice(1))
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) setActive(`#${e.target.id}`)
+      },
+      { rootMargin: "-45% 0px -50% 0px" },
+    )
+    for (const id of ids) {
+      const el = document.getElementById(id)
+      if (el) io.observe(el)
+    }
+    return () => {
+      window.removeEventListener("scroll", onScroll)
+      cancelAnimationFrame(raf)
+      io.disconnect()
+    }
+  }, [])
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/85 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-border bg-background/75 backdrop-blur-xl">
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
         <a href="#top" className="flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-ring">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-accent text-primary-foreground">
-            <ScanFace className="h-5 w-5" aria-hidden="true" />
+          <span data-brand-logo className="block size-9 transition-opacity duration-200">
+            <GestureLogo className="size-full" />
           </span>
-          <span className="text-lg font-bold tracking-tight text-foreground">
+          <span className="text-lg font-semibold tracking-[-0.02em] text-foreground">
             Gest<span className="text-primary">IA</span>
           </span>
         </a>
@@ -30,10 +64,12 @@ export function NavBar() {
             <li key={href}>
               <a
                 href={href}
-                className="flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                aria-current={active === href ? "true" : undefined}
+                className="nav-link relative flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground aria-[current=true]:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
                 {label}
+                <span aria-hidden="true" className="nav-link-bar absolute inset-x-3 -bottom-[15px] h-px bg-primary shadow-[0_0_8px_var(--primary)]" />
               </a>
             </li>
           ))}
@@ -49,7 +85,7 @@ export function NavBar() {
           </a>
           <a
             href="/cuenta/comprar"
-            className="hidden items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-ring sm:flex"
+            className="hidden items-center gap-2 btn-tactile rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-[#5cc8fa] focus-visible:outline-2 focus-visible:outline-ring sm:flex"
           >
             <KeyRound className="h-4 w-4" aria-hidden="true" />
             Adquirir licencia
@@ -82,6 +118,7 @@ export function NavBar() {
           ))}
         </ul>
       )}
+      <div ref={progressRef} aria-hidden="true" className="nav-progress absolute inset-x-0 bottom-[-1px] h-px bg-gradient-to-r from-primary/0 via-primary to-primary" />
     </header>
   )
 }

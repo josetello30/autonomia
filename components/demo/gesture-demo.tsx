@@ -5,7 +5,7 @@
  * mover un puntero y hacer clic solo dentro del recuadro de práctica.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import {
   Camera,
   Check,
@@ -25,6 +25,7 @@ import {
   VolumeX,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { GestureLogo, type LogoGesture } from "@/components/gesture-logo"
 import { cn } from "@/lib/utils"
 import { DEFAULT_SETTINGS, DemoEngine, type ClickMode, type DemoSettings, type FrameResult } from "@/lib/demo/engine"
 import { useFaceTracker } from "@/lib/demo/use-face-tracker"
@@ -39,6 +40,16 @@ const STEPS: { id: StepId; title: string; short: string }[] = [
   { id: "ajustes", title: "Ajustar a tu gusto", short: "Ajustes" },
   { id: "cierre", title: "¡Listo!", short: "Fin" },
 ]
+
+/** Gesto que la carita del panel demuestra en cada fase. */
+const STEP_GESTURE: Record<StepId, LogoGesture> = {
+  bienvenida: "smile",
+  rostro: "brows",
+  mover: "move",
+  clic: "open-mouth",
+  ajustes: "wink-left",
+  cierre: "smile",
+}
 
 interface Target {
   id: string
@@ -108,6 +119,11 @@ export function GestureDemo() {
   const [leftSection, setLeftSection] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
   const sectionRef = useRef<HTMLElement | null>(null)
+  // Dirección del cambio de fase (1 adelante, -1 atrás) y contador para el aviso de fase.
+  const [dir, setDir] = useState(1)
+  const [phaseKey, setPhaseKey] = useState(0)
+  const stepIndexRef = useRef(0)
+  stepIndexRef.current = stepIndex
 
   const step = STEPS[stepIndex]
   const targets = step.id === "mover" || step.id === "clic" || step.id === "ajustes" ? TARGETS[step.id] : []
@@ -171,6 +187,10 @@ export function GestureDemo() {
 
   const goTo = useCallback((index: number) => {
     const clamped = Math.max(0, Math.min(STEPS.length - 1, index))
+    if (clamped !== stepIndexRef.current) {
+      setDir(clamped > stepIndexRef.current ? 1 : -1)
+      if (clamped > 0) setPhaseKey((k) => k + 1)
+    }
     live.current.hoverSince = {}
     live.current.lastFace = 0
     setDone([])
@@ -260,7 +280,7 @@ export function GestureDemo() {
       id="simulador"
       ref={sectionRef}
       aria-labelledby="demo-title"
-      className="scroll-mt-24 rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-8"
+      className="surface scroll-mt-24 rounded-3xl p-5 sm:p-8"
     >
       <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-2xl">
@@ -287,18 +307,26 @@ export function GestureDemo() {
                 className={cn(
                   "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50",
                   index === stepIndex
-                    ? "border-primary bg-primary text-primary-foreground"
+                    ? "step-pill-active border-primary bg-primary text-primary-foreground"
                     : index < stepIndex
                       ? "border-primary/40 bg-primary/10 text-primary"
                       : "border-border bg-background text-muted-foreground hover:text-foreground",
                 )}
               >
-                {index < stepIndex ? <Check className="size-3" aria-hidden="true" /> : <span>{index + 1}</span>}
+                {index < stepIndex ? <Check className="check-pop size-3" aria-hidden="true" /> : <span>{index + 1}</span>}
                 {item.short}
               </button>
             </li>
           ))}
         </ol>
+      </div>
+
+      {/* Riel de progreso del tutorial */}
+      <div className="relative mb-6 h-px w-full bg-border" aria-hidden="true">
+        <div
+          className="demo-rail absolute inset-y-0 left-0 w-full bg-gradient-to-r from-primary/40 to-primary shadow-[0_0_10px_var(--primary)]"
+          style={{ transform: `scaleX(${stepIndex / (STEPS.length - 1)})` }}
+        />
       </div>
 
       {isMobile && (
@@ -313,7 +341,7 @@ export function GestureDemo() {
 
       <div className="grid gap-6 lg:grid-cols-[1.35fr_0.65fr]">
         {/* Recuadro de práctica */}
-        <div className="rounded-2xl bg-[#13171c] p-3 sm:p-4">
+        <div className="surface rounded-2xl p-3 sm:p-4">
           <div className="flex items-center justify-between px-1 pb-3 text-xs text-white/70">
             <span className="flex items-center gap-2" role="status" aria-live="polite">
               <span className={cn("size-2 rounded-full", status.tone)} aria-hidden="true" />
@@ -325,7 +353,7 @@ export function GestureDemo() {
           </div>
 
           <div
-            className="relative w-full overflow-hidden rounded-xl border border-white/15 bg-[#1a1f26]"
+            className="relative w-full overflow-hidden rounded-xl border border-white/15 bg-[#0a1020]"
             style={{ aspectRatio: `${ASPECT}` }}
           >
             {/* Cuadrícula sutil */}
@@ -365,14 +393,14 @@ export function GestureDemo() {
             </div>
 
             {/* Objetivos */}
-            {targets.map((target) => {
+            {targets.map((target, targetIndex) => {
               const reached = done.includes(target.id)
               const hovered = frame?.face && isOver(target, frame)
               return (
                 <div
-                  key={`${target.id}-${flash.id === target.id ? flash.key : 0}`}
+                  key={`${stepIndex}-${target.id}-${flash.id === target.id ? flash.key : 0}`}
                   className={cn(
-                    "absolute z-10 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-sm font-bold transition-colors",
+                    "demo-target absolute z-10 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-sm font-bold transition-colors",
                     reached
                       ? "animate-in zoom-in-75 border-emerald-400 bg-emerald-400/20 text-emerald-300"
                       : hovered
@@ -384,8 +412,11 @@ export function GestureDemo() {
                     top: `${target.y * 100}%`,
                     width: `${TARGET_RADIUS * 200}%`,
                     aspectRatio: "1",
+                    animationDelay: reached ? undefined : `${120 + targetIndex * 80}ms`,
                   }}
                 >
+                  {reached && <span aria-hidden="true" className="target-ripple absolute inset-0 rounded-full border-2 border-emerald-400" />}
+                  {!reached && hovered && <span aria-hidden="true" className="target-lock absolute -inset-1.5 rounded-full border border-primary/70" />}
                   {reached ? <Check className="size-6" aria-hidden="true" /> : target.label}
                 </div>
               )
@@ -404,7 +435,7 @@ export function GestureDemo() {
                     cy="24"
                     r="20"
                     fill="none"
-                    stroke="#ff6a2b"
+                    stroke="#38bdf8"
                     strokeWidth="3"
                     strokeDasharray={`${frame.dwell * 125.6} 125.6`}
                     opacity={frame.dwell > 0.1 ? 1 : 0}
@@ -413,11 +444,38 @@ export function GestureDemo() {
                 <span
                   key={flash.key}
                   className={cn(
-                    "block size-5 rounded-full border-2 border-white bg-primary shadow-[0_0_22px_rgba(255,106,43,0.8)]",
+                    "block size-5 rounded-full border-2 border-white bg-primary shadow-[0_0_22px_rgba(56,189,248,0.8)]",
                     flash.key > 0 && "animate-in zoom-in-150 duration-300",
                     !frame.face && "opacity-40",
                   )}
                 />
+              </div>
+            )}
+
+            {/* Aviso de fase: cruza el recuadro al empezar cada fase */}
+            {phaseKey > 0 && (
+              <div key={phaseKey} aria-hidden="true" className="phase-banner pointer-events-none absolute inset-0 z-40 flex items-center justify-center">
+                <div className="phase-banner-band flex w-full flex-col items-center gap-1 border-y border-primary/30 bg-background/80 py-4 backdrop-blur-sm">
+                  <span className="tech-label text-primary">
+                    Fase {String(stepIndex + 1).padStart(2, "0")} / {String(STEPS.length).padStart(2, "0")}
+                  </span>
+                  <span className="text-2xl font-semibold tracking-[-0.02em] text-foreground sm:text-3xl">{step.title}</span>
+                </div>
+              </div>
+            )}
+
+            {/* Reto superado: destello y cuenta para pasar a la siguiente fase */}
+            {stepComplete && ["rostro", "mover", "clic"].includes(step.id) && (
+              <div key={`ok-${stepIndex}`} aria-hidden="true" className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
+                <div className="step-success flex flex-col items-center gap-3 rounded-2xl border border-emerald-400/40 bg-background/85 px-6 py-4 backdrop-blur-sm">
+                  <span className="success-burst relative flex size-12 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300">
+                    <Check className="size-6" />
+                  </span>
+                  <span className="text-sm font-semibold text-foreground">¡Fase superada!</span>
+                  <span className="h-0.5 w-32 overflow-hidden rounded-full bg-white/10">
+                    <span className="next-countdown block h-full w-full origin-left bg-emerald-400" />
+                  </span>
+                </div>
               </div>
             )}
 
@@ -445,7 +503,18 @@ export function GestureDemo() {
                     </Button>
                   </>
                 ) : step.id === "cierre" ? (
-                  <Check className="size-10 text-emerald-400" aria-hidden="true" />
+                  <span className="relative flex size-20 items-center justify-center" aria-hidden="true">
+                    {Array.from({ length: 12 }, (_, i) => (
+                      <span
+                        key={i}
+                        className="confetti absolute size-1.5 rounded-full bg-primary"
+                        style={{ "--a": `${i * 30}deg`, animationDelay: `${(i % 3) * 40}ms` } as CSSProperties}
+                      />
+                    ))}
+                    <span className="success-burst flex size-16 items-center justify-center rounded-full bg-emerald-400/15">
+                      <Check className="size-9 text-emerald-400" />
+                    </span>
+                  </span>
                 ) : (
                   <>
                     <span className="flex size-16 items-center justify-center rounded-full border border-primary/60">
@@ -470,12 +539,22 @@ export function GestureDemo() {
         </div>
 
         {/* Panel del tutorial */}
-        <div className="flex flex-col justify-between gap-6 rounded-2xl border border-border bg-background p-5">
-          <div aria-live="polite">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Paso {stepIndex + 1} de {STEPS.length}
-            </p>
-            <h3 className="mt-1.5 text-xl font-bold text-foreground">{step.title}</h3>
+        <div className="flex flex-col justify-between gap-6 overflow-hidden rounded-2xl border border-border bg-background p-5">
+          <div
+            key={stepIndex}
+            aria-live="polite"
+            className="step-panel"
+            style={{ "--dir": dir } as CSSProperties}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="tech-label text-primary">
+                  Paso {stepIndex + 1} de {STEPS.length}
+                </p>
+                <h3 className="mt-1.5 text-xl font-semibold tracking-[-0.01em] text-foreground">{step.title}</h3>
+              </div>
+              <GestureLogo gesture={STEP_GESTURE[step.id]} className="step-mascot size-14 shrink-0" />
+            </div>
             <StepBody
               step={step.id}
               done={done.length}
@@ -546,7 +625,7 @@ interface StepBodyProps {
 function Progress({ done, total, noun }: { done: number; total: number; noun: string }) {
   return (
     <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-foreground">
-      <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-primary/10 px-2 text-primary">
+      <span key={done} className="count-bump flex h-7 min-w-7 items-center justify-center rounded-full bg-primary/10 px-2 font-mono text-primary">
         {done}/{total}
       </span>
       {noun}
@@ -598,7 +677,7 @@ function StepBody({ step, done, total, faceReady, cameraOn, settings, onSettings
       return (
         <>
           <p className={text}>
-            Gira la cabeza suavemente para llevar el puntero naranja a cada círculo numerado. Mira al centro para volver
+            Gira la cabeza suavemente para llevar el puntero cian a cada círculo numerado. Mira al centro para volver
             al medio.
           </p>
           <Progress done={done} total={total} noun="objetivos alcanzados" />

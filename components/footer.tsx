@@ -1,4 +1,4 @@
-import { ScanFace } from "lucide-react"
+import { GestureLogo } from "@/components/gesture-logo"
 import type { SVGProps } from "react"
 
 function FacebookIcon(props: SVGProps<SVGSVGElement>) {
@@ -33,14 +33,12 @@ const SOCIALS = [
 
 export function Footer() {
   return (
-    <footer className="border-t border-border bg-muted/40">
+    <footer className="border-t border-border bg-background">
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 px-4 py-10 sm:px-6 md:flex-row md:justify-between">
         <div className="flex flex-col items-center gap-2 md:items-start">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-accent text-primary-foreground">
-              <ScanFace className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span className="text-base font-bold text-foreground">
+            <GestureLogo className="size-8" />
+            <span className="text-base font-semibold tracking-[-0.02em] text-foreground">
               Gest<span className="text-primary">IA</span>
             </span>
           </div>
@@ -50,7 +48,7 @@ export function Footer() {
         </div>
 
         <div className="flex flex-col items-center gap-3 md:items-end">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="tech-label text-muted-foreground">
             Síguenos
           </span>
           <div className="flex items-center gap-3">
@@ -61,7 +59,7 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={label}
-                className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-card text-foreground transition-all hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                className="flex h-11 w-11 items-center justify-center btn-tactile rounded-xl border border-border bg-card text-foreground hover:border-primary/60 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <Icon className="h-5 w-5" />
               </a>

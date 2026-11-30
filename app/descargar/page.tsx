@@ -71,7 +71,7 @@ export default function DescargarPage() {
               GestIA convierte tus gestos faciales y movimientos de cabeza en controles precisos para el cursor, el teclado y tus frases cotidianas.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              <a href="/cuenta/comprar" className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground shadow-lg shadow-primary/20 transition-transform hover:-translate-y-0.5">
+              <a href="/cuenta/comprar" className="inline-flex items-center gap-2 btn-tactile rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground hover:bg-[#5cc8fa]">
                 <KeyRound className="size-5" aria-hidden="true" />
                 Adquirir licencia
               </a>

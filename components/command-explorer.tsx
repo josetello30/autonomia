@@ -46,19 +46,19 @@ export function CommandExplorer() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Ej: quiero abrir mi correo   ·   buscar comando"
-          className="w-full rounded-2xl border border-border bg-card py-4 pl-12 pr-32 text-base text-foreground shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/40"
+          className="w-full rounded-2xl border border-border bg-card py-4 pl-12 pr-32 text-base text-foreground outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/40"
           autoComplete="off"
         />
         <button
           type="submit"
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl bg-gradient-to-r from-primary to-accent px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
+          className="absolute right-2 top-1/2 -translate-y-1/2 btn-tactile rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-[#5cc8fa] focus-visible:outline-2 focus-visible:outline-ring"
         >
           Buscar
         </button>
       </form>
 
       <div className="flex flex-col gap-3">
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <span className="tech-label text-muted-foreground">
           Ejemplos rápidos
         </span>
         <div className="flex flex-wrap gap-2.5">
@@ -67,7 +67,7 @@ export function CommandExplorer() {
               key={label}
               type="button"
               onClick={() => setQuery(q)}
-              className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground transition-all hover:border-primary hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring"
+              className="flex items-center gap-2 btn-tactile min-h-11 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground hover:border-primary/50 hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring"
             >
               <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
               {label}

@@ -1,5 +1,5 @@
 /**
- * Esfera 3D naranja con ojo blanco para el inicio de la landing.
+ * Esfera 3D del inicio: sensor óptico azul medianoche con malla cian de escaneo y un ojo-lente.
  *
  * El movimiento imita al cubo del logo de IMAX (src/components/logo-cube.jsx): gira sola de forma
  * continua, se puede arrastrar para girarla 360° con inercia, se inclina y se desplaza siguiendo al
@@ -16,7 +16,9 @@ const LIGHT_SCALE = Math.PI
 
 const CONFIG = {
   sphereRadius: 2.0,
-  brandOrangeHex: 0xff6a2b,
+  bodyHex: 0x0d1a33,
+  cyanHex: 0x38bdf8,
+  irisHex: 0x0ea5e9,
   eyeMaxLon: 0.46,
   eyeMaxLatOpen: 0.27,
   eyeMaxLatClosed: 0.022,
@@ -113,9 +115,9 @@ function createCurvedScleraMesh(segments = 72) {
   ]
   const geometry = buildRingGeometry(segments, ringDefs)
   const material = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    emissive: 0xffffff,
-    emissiveIntensity: 0.14,
+    color: 0xe6f6ff,
+    emissive: 0xbfe9ff,
+    emissiveIntensity: 0.22,
     roughness: 0.25,
     metalness: 0,
   })
@@ -178,16 +180,16 @@ function createCurvedDiscMesh(
 }
 
 
-/** Sombra difusa como la del cubo de IMAX, en tono cálido para el fondo crema de la página. */
+/** Halo difuso bajo la esfera, en cian tenue sobre el fondo azul medianoche. */
 function createSoftShadowTexture() {
   const canvas = document.createElement("canvas")
   canvas.width = 256
   canvas.height = 256
   const ctx = canvas.getContext("2d")!
   const grad = ctx.createRadialGradient(128, 128, 12, 128, 128, 115)
-  grad.addColorStop(0, "rgba(110, 52, 22, 0.16)")
-  grad.addColorStop(0.55, "rgba(110, 52, 22, 0.06)")
-  grad.addColorStop(1, "rgba(255, 255, 255, 0)")
+  grad.addColorStop(0, "rgba(56, 189, 248, 0.22)")
+  grad.addColorStop(0.55, "rgba(14, 165, 233, 0.07)")
+  grad.addColorStop(1, "rgba(6, 9, 19, 0)")
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, 256, 256)
   const texture = new THREE.CanvasTexture(canvas)
@@ -208,8 +210,8 @@ function createEye(): Eye {
   const group = new THREE.Group()
   const sclera = createCurvedScleraMesh(72)
   const pupil = new THREE.Group()
-  const iris = createCurvedDiscMesh(CONFIG.pupilRadius, 0.048, CONFIG.brandOrangeHex, 0.06, 48)
-  const inner = createCurvedDiscMesh(CONFIG.pupilInnerRadius, 0.056, 0x1d1a18, 0, 40)
+  const iris = createCurvedDiscMesh(CONFIG.pupilRadius, 0.048, CONFIG.irisHex, 0.55, 48)
+  const inner = createCurvedDiscMesh(CONFIG.pupilInnerRadius, 0.056, 0x020617, 0, 40)
   const catchlight = createCurvedDiscMesh(0.024, 0.063, 0xffffff, 0.35, 24)
   pupil.add(iris, inner, catchlight)
   group.add(sclera, pupil)
@@ -244,13 +246,13 @@ export function createEyeSphere(container: HTMLElement): EyeSphereHandle {
 
   // Luces de estudio del prototipo original.
   const L = LIGHT_SCALE
-  const hemiLight = new THREE.HemisphereLight(0xfffdf8, 0xe2d8c8, 0.78 * L)
+  const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x0b1222, 0.55 * L)
   hemiLight.position.set(0, 10, 0)
-  const keyLight = new THREE.DirectionalLight(0xfffbf2, 1.05 * L)
+  const keyLight = new THREE.DirectionalLight(0xf0f9ff, 1.1 * L)
   keyLight.position.set(4.5, 7.5, 6.0)
-  const fillLight = new THREE.DirectionalLight(0xffe9dc, 0.38 * L)
+  const fillLight = new THREE.DirectionalLight(0x3b82f6, 0.35 * L)
   fillLight.position.set(-5.5, -1.5, 4.0)
-  const rimLight = new THREE.DirectionalLight(0xfff5eb, 0.65 * L)
+  const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.4 * L)
   rimLight.position.set(-3.5, 4.5, -6.5)
   scene.add(hemiLight, keyLight, fillLight, rimLight)
 
@@ -265,12 +267,12 @@ export function createEyeSphere(container: HTMLElement): EyeSphereHandle {
     new THREE.Mesh(
       new THREE.SphereGeometry(CONFIG.sphereRadius, 96, 96),
       new THREE.MeshPhysicalMaterial({
-        color: CONFIG.brandOrangeHex,
-        roughness: 0.42,
-        metalness: 0.02,
-        clearcoat: 0.16,
-        clearcoatRoughness: 0.38,
-        reflectivity: 0.45,
+        color: CONFIG.bodyHex,
+        roughness: 0.28,
+        metalness: 0.35,
+        clearcoat: 0.8,
+        clearcoatRoughness: 0.18,
+        reflectivity: 0.6,
       }),
     ),
   )
@@ -281,6 +283,17 @@ export function createEyeSphere(container: HTMLElement): EyeSphereHandle {
   backEye.group.rotation.y = Math.PI
   body.add(frontEye.group, backEye.group)
   const eyes = [frontEye, backEye]
+
+  // Malla de escaneo: meridianos y paralelos cian, finos, apenas por encima de la superficie.
+  const gridMat = new THREE.LineBasicMaterial({ color: CONFIG.cyanHex, transparent: true, opacity: 0.2 })
+  const gridGeo = new THREE.WireframeGeometry(new THREE.SphereGeometry(CONFIG.sphereRadius * 1.012, 24, 14))
+  body.add(new THREE.LineSegments(gridGeo, gridMat))
+
+  // Anillo de escaneo que recorre la esfera de arriba abajo (quieto con movimiento reducido).
+  const scanMat = new THREE.MeshBasicMaterial({ color: CONFIG.cyanHex, transparent: true, opacity: 0.6 })
+  const scan = new THREE.Mesh(new THREE.TorusGeometry(1, 0.01, 6, 120), scanMat)
+  scan.rotation.x = Math.PI / 2
+  scene.add(scan)
 
   const shadowTex = createSoftShadowTexture()
   const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
@@ -377,6 +390,14 @@ export function createEyeSphere(container: HTMLElement): EyeSphereHandle {
     pivot.position.y += (-smooth.y * 0.32 + float - pivot.position.y) * 0.08
 
     shadow.position.x = pivot.position.x
+
+    // Anillo de escaneo: barre la esfera de arriba abajo; con movimiento reducido queda en el ecuador.
+    const R = CONFIG.sphereRadius * 0.78 * 1.03
+    const lat = reduceMotion ? 0 : Math.sin(elapsed * 0.9) * 1.25
+    const ringR = Math.max(0.05, R * Math.cos(lat))
+    scan.scale.set(ringR, ringR, ringR)
+    scan.position.set(pivot.position.x, pivot.position.y + R * Math.sin(lat), pivot.position.z)
+    scanMat.opacity = 0.25 + 0.45 * Math.cos(lat)
     const scale = 1 - pivot.position.y * 0.08
     shadow.scale.set(scale, scale, 1)
 
