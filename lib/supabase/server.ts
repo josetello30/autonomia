@@ -27,7 +27,7 @@ export async function createClient() {
 }
 
 /** Rutas internas a las que se puede volver tras iniciar sesión (evita redirecciones abiertas). */
-const SAFE_NEXT = new Set(["/cuenta", "/cuenta/comprar", "/api/descargar"])
+const SAFE_NEXT = new Set(["/cuenta", "/cuenta/comprar", "/api/descargar", "/cuenta/restablecer"])
 
 export function safeNext(value: FormDataEntryValue | string | null | undefined): string {
   return typeof value === "string" && SAFE_NEXT.has(value) ? value : "/cuenta"

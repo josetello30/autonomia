@@ -10,7 +10,7 @@ import {
   Camera,
   Check,
   Crosshair,
-  Download,
+  KeyRound,
   Info,
   LogOut,
   Monitor,
@@ -501,11 +501,11 @@ export function GestureDemo() {
             )}
             {step.id === "cierre" && (
               <a
-                href="#descarga"
+                href="/cuenta/comprar"
                 onClick={() => tracker.stop()}
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-bold text-primary-foreground transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                <Download className="size-4" aria-hidden="true" /> Ir a la descarga
+                <KeyRound className="size-4" aria-hidden="true" /> Adquirir licencia
               </a>
             )}
             <div className="flex flex-wrap gap-2">

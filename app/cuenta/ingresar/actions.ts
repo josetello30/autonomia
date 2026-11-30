@@ -30,6 +30,11 @@ function friendly(message: string, code?: string): string {
   return "No pudimos completar la operación. Inténtalo de nuevo en unos minutos."
 }
 
+async function requestOrigin() {
+  const h = await headers()
+  return h.get("origin") ?? `https://${h.get("host")}`
+}
+
 function readForm(formData: FormData) {
   return {
     email: String(formData.get("email") ?? "").trim().toLowerCase(),
@@ -60,8 +65,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   const supabase = await createClient()
   if (!supabase) return { error: "Las cuentas aún no están disponibles.", email }
 
-  const h = await headers()
-  const origin = h.get("origin") ?? `https://${h.get("host")}`
+  const origin = await requestOrigin()
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -72,6 +76,30 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   if (data.session) return { goTo: next }
   return {
     info: "Te enviamos un correo para confirmar la cuenta. Abre el enlace y continuarás donde lo dejaste.",
+    email,
+  }
+}
+
+/**
+ * «¿Olvidaste tu contraseña?»: Supabase envía un enlace que pasa por /auth/callback y abre
+ * /cuenta/restablecer con la sesión iniciada. La respuesta es la misma exista o no la cuenta,
+ * para no revelar qué correos están registrados.
+ */
+export async function requestPasswordReset(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase()
+  if (!EMAIL.test(email)) return { error: "Escribe un correo válido.", email }
+
+  const supabase = await createClient()
+  if (!supabase) return { error: "Las cuentas aún no están disponibles.", email }
+
+  const origin = await requestOrigin()
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}/auth/callback?next=${encodeURIComponent("/cuenta/restablecer")}`,
+  })
+  const text = `${error?.code ?? ""} ${error?.message ?? ""}`.toLowerCase()
+  if (error && (text.includes("rate limit") || text.includes("too many"))) return { error: friendly(error.message, error.code), email }
+  return {
+    info: "Si hay una cuenta con ese correo, te enviamos un enlace para crear una contraseña nueva. Ábrelo en este mismo navegador.",
     email,
   }
 }

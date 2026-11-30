@@ -1,4 +1,5 @@
-import { Download, Play } from "lucide-react"
+import Link from "next/link"
+import { KeyRound, Play } from "lucide-react"
 import { NavBar } from "@/components/nav-bar"
 import { HeroCarousel } from "@/components/hero-carousel"
 import { EyeSphere } from "@/components/eye-sphere"
@@ -37,13 +38,13 @@ export default function Page() {
                   <Play className="size-5" aria-hidden="true" />
                   Probar la demo
                 </a>
-                <a
-                  href="#descarga"
+                <Link
+                  href="/cuenta/comprar"
                   className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-foreground/15 bg-card px-6 py-3 text-base font-bold text-foreground transition hover:border-primary hover:text-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto"
                 >
-                  <Download className="size-5" aria-hidden="true" />
-                  Descargar para Windows
-                </a>
+                  <KeyRound className="size-5" aria-hidden="true" />
+                  Adquirir licencia
+                </Link>
               </div>
               <p className="text-sm text-muted-foreground">Sin manos · Funciona sin internet · Tu video no sale de tu equipo</p>
             </div>

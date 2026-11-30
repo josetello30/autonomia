@@ -2,12 +2,13 @@
 
 /**
  * Sección de descarga (P3-50, P3-63). La versión y los tamaños vienen de data/download.json;
- * mientras un sistema no tenga `url`, su botón dice «Próximamente». El enlace real no llega al
- * navegador: el botón va a /api/descargar, que pide iniciar sesión y la compra antes de entregarlo.
+ * mientras un sistema no tenga `url`, su botón dice «Próximamente». La parte pública no descarga:
+ * lleva a /cuenta/comprar (pago con Izipay) y el instalador se descarga después desde /cuenta.
  */
 
+import Link from "next/link"
 import { useEffect, useState } from "react"
-import { Camera, Check, Copy, Cpu, Download, MemoryStick, Monitor, Play, ShieldCheck, Smartphone } from "lucide-react"
+import { Camera, Check, Copy, Cpu, KeyRound, MemoryStick, Monitor, Play, ShieldCheck, Smartphone } from "lucide-react"
 import type { PublicDownload, PublicPlatform as Platform } from "@/lib/download"
 import { cn } from "@/lib/utils"
 
@@ -32,30 +33,44 @@ function formatDate(iso: string | null) {
   return new Date(`${iso}T12:00:00`).toLocaleDateString("es-PE", { day: "numeric", month: "long", year: "numeric" })
 }
 
-function DownloadButton({ platform, primary }: { platform: Platform; primary?: boolean }) {
-  const base = cn(
-    "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 py-3 text-base font-bold transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring",
-    primary ? "w-full sm:w-auto" : "min-h-10 px-4 py-2 text-sm",
-  )
+/** Botón principal de la sección: adquirir la licencia (o «Próximamente» si aún no hay instalador). */
+function LicenseButton({ platform, price }: { platform: Platform; price: string | null }) {
+  const base =
+    "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-6 py-3 text-base font-bold transition-[transform,filter] duration-150 ease-out focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto"
   if (!platform.available) {
     return (
       <button
         type="button"
         aria-disabled="true"
         onClick={(event) => event.preventDefault()}
-        className={cn(base, "cursor-not-allowed bg-[#13171c] text-white")}
+        className={cn(base, "cursor-not-allowed border border-white/15 bg-white/5 text-white/80")}
       >
-        <Download className="size-5" aria-hidden="true" />
-        {primary ? `Descargar para ${platform.label.split(" ")[0]}` : platform.label}
+        <KeyRound className="size-5" aria-hidden="true" />
+        Adquirir licencia
         <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">Próximamente</span>
       </button>
     )
   }
   return (
-    <a href={`/api/descargar?plataforma=${platform.id}`} className={cn(base, "bg-primary text-primary-foreground hover:brightness-110")}>
-      <Download className="size-5" aria-hidden="true" />
-      {primary ? `Descargar para ${platform.label.split(" ")[0]}` : platform.label}
-    </a>
+    <Link
+      href="/cuenta/comprar"
+      className={cn(base, "bg-primary text-primary-foreground hover:brightness-110 active:scale-[0.97]")}
+    >
+      <KeyRound className="size-5" aria-hidden="true" />
+      Adquirir licencia{price ? ` · ${price}` : ""}
+    </Link>
+  )
+}
+
+/** Fila informativa de otro sistema: la licencia es la misma, solo cambia el instalador. */
+function PlatformRow({ platform }: { platform: Platform }) {
+  return (
+    <span className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm">
+      <span className="font-semibold text-white">{platform.label}</span>
+      <span className={platform.available ? "text-primary" : "text-white/60"}>
+        {platform.available ? "Incluida en la licencia" : "Próximamente"}
+      </span>
+    </span>
   )
 }
 
@@ -122,7 +137,7 @@ export function DownloadSection({ download }: { download: PublicDownload }) {
                 </p>
               )}
               <div className="flex flex-wrap items-center gap-4">
-                <DownloadButton platform={main} primary />
+                <LicenseButton platform={main} price={download.price} />
               </div>
               {!available && (
                 <p className="text-sm text-white/60">
@@ -131,8 +146,8 @@ export function DownloadSection({ download }: { download: PublicDownload }) {
               )}
               {available && (
                 <p className="max-w-xl text-sm leading-6 text-white/70">
-                  Para descargar, inicia sesión o crea tu cuenta y activa la licencia (compra simulada,
-                  sin tarjeta). La misma cuenta sirve para entrar en la app.
+                  Crea tu cuenta, paga una sola vez con tarjeta y descarga el instalador desde
+                  «Mi cuenta». La misma cuenta sirve para entrar en la app.
                 </p>
               )}
               {available && (
@@ -171,7 +186,7 @@ export function DownloadSection({ download }: { download: PublicDownload }) {
             <ul className="mt-3 flex flex-col gap-2">
               {(others.length ? others : PLATFORMS).map((platform) => (
                 <li key={platform.id}>
-                  <DownloadButton platform={platform} />
+                  <PlatformRow platform={platform} />
                 </li>
               ))}
             </ul>
@@ -182,7 +197,7 @@ export function DownloadSection({ download }: { download: PublicDownload }) {
               href="#simulador"
               className="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
             >
-              <Play className="size-4" aria-hidden="true" /> Probar antes de descargar
+              <Play className="size-4" aria-hidden="true" /> Probar antes de comprar
             </a>
             <a
               href="/descargar"
@@ -212,7 +227,7 @@ export function DownloadSection({ download }: { download: PublicDownload }) {
             <h3 className="font-bold">Instálala en 3 pasos</h3>
             <ol className="mt-3 flex flex-col gap-2.5 text-sm text-white/80">
               {[
-                "Crea tu cuenta, activa la licencia y descarga el instalador. No necesitas ser administrador.",
+                "Crea tu cuenta, adquiere la licencia y descarga el instalador desde «Mi cuenta». No necesitas ser administrador.",
                 "Ábrelo y sigue el asistente; deja marcado «Iniciar GestIA al encender el equipo».",
                 "Inicia sesión en la app, calibra tus gestos y sigue el tutorial: desde entonces GestIA se abre sola.",
               ].map(

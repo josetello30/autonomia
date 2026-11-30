@@ -6,12 +6,24 @@
 // - storage.googleapis.com: modelo Face Landmarker de la demo.
 // - va.vercel-scripts.com: script de Vercel Analytics (solo en producción, app/layout.tsx).
 // - hebbkx1anhila5yf.public.blob.vercel-storage.com: imágenes de /descargar.
+// - Izipay (SDK web, https://developers.izipay.pe/web-core/): formulario de pago embebido de
+//   /cuenta/comprar. checkout: SDK e iframe del formulario; api-pw: llamadas del SDK. Cada uno con
+//   su versión sandbox-, para el ambiente de pruebas. h.online-metrix.net: antifraude que carga el
+//   SDK (visto en la consola al probar el sandbox).
 // Si se añade otro origen (un CDN, una fuente), hay que sumarlo aquí o la CSP lo bloqueará.
 
 const MEDIAPIPE_CDN = "https://cdn.jsdelivr.net"
 const MEDIAPIPE_MODELS = "https://storage.googleapis.com"
 const VERCEL_ANALYTICS = "https://va.vercel-scripts.com"
 const IMAGE_HOST = "https://hebbkx1anhila5yf.public.blob.vercel-storage.com"
+const IZIPAY = [
+  "https://checkout.izipay.pe",
+  "https://sandbox-checkout.izipay.pe",
+  "https://api-pw.izipay.pe",
+  "https://sandbox-api-pw.izipay.pe",
+  // Antifraude (huella del dispositivo de Cybersource/ThreatMetrix) que carga el SDK.
+  "https://h.online-metrix.net",
+]
 
 /**
  * Content-Security-Policy.
@@ -33,11 +45,13 @@ export function contentSecurityPolicy({ dev = false } = {}) {
       ...(dev ? ["'unsafe-eval'"] : []),
       MEDIAPIPE_CDN,
       VERCEL_ANALYTICS,
+      ...IZIPAY,
     ],
-    "style-src": ["'self'", "'unsafe-inline'"],
-    "img-src": ["'self'", "data:", "blob:", IMAGE_HOST],
-    "font-src": ["'self'", "data:"],
-    "connect-src": ["'self'", MEDIAPIPE_CDN, MEDIAPIPE_MODELS, VERCEL_ANALYTICS],
+    "style-src": ["'self'", "'unsafe-inline'", ...IZIPAY],
+    "img-src": ["'self'", "data:", "blob:", IMAGE_HOST, ...IZIPAY],
+    "font-src": ["'self'", "data:", ...IZIPAY],
+    "connect-src": ["'self'", MEDIAPIPE_CDN, MEDIAPIPE_MODELS, VERCEL_ANALYTICS, ...IZIPAY],
+    "frame-src": IZIPAY,
     "media-src": ["'self'", "blob:"],
     "worker-src": ["'self'", "blob:"],
     "object-src": ["'none'"],
