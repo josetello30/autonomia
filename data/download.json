@@ -1,13 +1,13 @@
 {
-  "version": "0.8.0",
-  "releaseDate": "2026-11-28",
+  "version": "0.9.0",
+  "releaseDate": "2026-11-30",
   "price": "S/ 39",
   "platforms": [
     {
       "id": "windows",
       "label": "Windows 10 y 11 (64 bits)",
       "url": "https://github.com/Claudia02102/GestIA/releases/latest/download/GestIA-Setup.exe",
-      "size": "126 MB"
+      "size": "125 MB"
     }
   ],
   "requirements": [
