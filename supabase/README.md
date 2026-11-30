@@ -41,6 +41,6 @@ Ya están aplicadas en el proyecto. En otro proyecto: SQL Editor → pegar cada 
 
 ## El instalador
 
-Pesa unos 126 MB y el plan gratuito de Storage acepta archivos de hasta 50 MB, así que sigue en
+Pesa unos 125 MB y el plan gratuito de Storage acepta archivos de hasta 50 MB, así que sigue en
 GitHub Releases. La landing solo muestra el botón de descarga a cuentas con compra, y la licencia
 de verdad la exige la app al iniciar sesión.
